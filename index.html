@@ -422,21 +422,54 @@ function ligneBase(cfg,a,s){if(a.s1==='E')return 'E';const i=ROT.indexOf(a.s1);r
 function poste(cfg,l,s){return seg(((cfg.horaires||{})[l]||[])[wd(s)])}
 function postes(cfg,l,s){return segsOf(((cfg.horaires||{})[l]||[])[wd(s)])}
 
+/* journée « brute » d'un agent (avant contrôle des repos) */
+function absDe(S,nom,d){return S.absences.find(b=>b.agent===nom&&b.du<=d&&d<=(b.au||b.du))}
+function manqueJour(S,d){const cfg=S.config;
+  return LIGNES.filter(l=>l!=='L4'&&poste(cfg,l,d)&&!cfg.agents.some(a=>a.nom&&ligneBase(cfg,a,d)===l&&!(absDe(S,a.nom,d)&&absDe(S,a.nom,d).type!=='Horaire')))}
+function brut(S,a,d){const cfg=S.config,base=ligneBase(cfg,a,d),x=absDe(S,a.nom,d);
+  if(x){if(x.type==='Horaire'){const g=seg((x.debut||'')+'-'+(x.fin||''));return {k:'perso',ligne:base,segs:g?[g]:null}}return {k:'abs',ligne:base,segs:null}}
+  if(base==='L4'){const m=manqueJour(S,d);if(m.length)return {k:'rempl',ligne:m[0],remplace:m[0],segs:postes(cfg,m[0],d)}}
+  return {k:base==='L4'?'l4':'own',ligne:base,segs:postes(cfg,base,d)}}
+/* semaine du remplaçant : au plus 5 jours d'affilée (6 en dernier recours) et 11 h de repos entre deux journées */
+const MAXJ=5,MAXJ_ABS=6,REPOS=11*60;
+let memoR={k:null,v:{}};
+function journeesAgent(S,a,lun){
+  const key=JSON.stringify([S.absences,S.config]);if(memoR.k!==key)memoR={k:key,v:{}};
+  const id=a.nom+'|'+lun;if(memoR.v[id])return memoR.v[id];
+  const d0=addD(lun,-21),J=[];for(let i=0;i<35;i++){const d=addD(d0,i);J.push({d,...brut(S,a,d)})}
+  const trav=j=>!!(j.segs&&j.segs.length);
+  // 1) jours d'affilée : on retire d'abord les journées de ligne 4 (renfort), les plus récentes de la série
+  for(let i=0;i<J.length;i++){
+    if(!trav(J[i]))continue;
+    let deb=i;while(deb>0&&trav(J[deb-1]))deb--;
+    if(i-deb+1<=MAXJ)continue;
+    let k=-1;for(let n=i;n>=deb;n--)if(J[n].k==='l4'){k=n;break}
+    if(k>=0){J[k].segs=null;J[k].k='repos';J[k].note='repos : '+MAXJ+' jours d’affilée maxi';i=k}
+    else if(i-deb+1>MAXJ_ABS)J[i].alerte=a.nom+' : plus de '+MAXJ_ABS+' jours d’affilée'}
+  // 2) 11 h entre deux journées : on décale la journée de renfort (même durée)
+  for(let i=1;i<J.length;i++){const p=J[i-1],c=J[i];if(!trav(p)||!trav(c))continue;
+    const fin=p.segs[p.segs.length-1][1],mini=fin+REPOS-1440,deb=c.segs[0][0];
+    if(deb>=mini)continue;
+    if(c.k==='l4'){const dl=mini-deb;c.segs=c.segs.map(x=>[x[0]+dl,x[1]+dl]);c.k='l4';c.note='décalé : 11 h de repos'}
+    else if(p.k==='l4'){const dl=deb-(fin+REPOS-1440);const ns=p.segs.map(x=>[x[0],x[1]+dl]);if(ns[ns.length-1][1]>ns[ns.length-1][0]){p.segs=ns;p.note='écourté : 11 h de repos'}else c.alerte=a.nom+' : moins de 11 h de repos'}
+    else c.alerte=a.nom+' : moins de 11 h de repos avant le '+JOURS[wd(c.d)].toLowerCase()}
+  const r={};J.slice(21,28).forEach(j=>r[j.d]=j);memoR.v[id]=r;return r}
+
 /* qui travaille ce jour-là, sur quelle ligne, avec quels horaires */
 function planJour(S,s){
-  const cfg=S.config,abs=S.absences.filter(a=>a.du<=s&&s<=(a.au||a.du));
+  const cfg=S.config,alertes=[];
   const ag=cfg.agents.filter(a=>a.nom).map(a=>{
-    const base=ligneBase(cfg,a,s),x=abs.find(b=>b.agent===a.nom);
-    const r={nom:a.nom,base,ligne:base,absent:false,motif:'',remplace:'',seg:poste(cfg,base,s),segs:postes(cfg,base,s),perso:false,poids:a.poids==null?100:+a.poids,excl:a.excl||''};
+    const base=ligneBase(cfg,a,s),x=absDe(S,a.nom,s);
+    const r={nom:a.nom,base,ligne:base,absent:false,motif:'',remplace:'',seg:poste(cfg,base,s),segs:postes(cfg,base,s),perso:false,note:'',repos:false,poids:a.poids==null?100:+a.poids,excl:a.excl||''};
     if(x){ if(x.type==='Horaire'){const g=seg((x.debut||'')+'-'+(x.fin||''));r.seg=g;r.segs=g?[g]:null;r.perso=true;r.motif=x.motif||'Horaire modifié'}
            else {r.absent=true;r.motif=x.motif||'Absent';r.seg=null;r.segs=null} }
+    if(base==='L4'&&!x){const j=journeesAgent(S,a,lundi(s))[s];
+      if(j.k==='rempl'){r.ligne=j.ligne;r.remplace=j.ligne}
+      r.segs=j.segs;r.seg=j.segs?[j.segs[0][0],j.segs[j.segs.length-1][1]]:null;r.note=j.note||'';r.repos=j.k==='repos';
+      if(j.alerte)alertes.push(j.alerte)}
     return r});
-  const alertes=[];
-  const manque=LIGNES.filter(l=>poste(cfg,l,s)&&!ag.some(a=>a.base===l&&!a.absent));
-  const renfort=ag.find(a=>a.base==='L4'&&!a.absent&&!a.perso);
-  const aRemplacer=manque.filter(l=>l!=='L4');
-  if(renfort&&aRemplacer.length){const l=aRemplacer[0];renfort.ligne=l;renfort.remplace=l;renfort.seg=poste(cfg,l,s);renfort.segs=postes(cfg,l,s);aRemplacer.shift()}
-  aRemplacer.forEach(l=>alertes.push(LNOM[l]+' sans personne'));
+  const couvert=new Set(ag.filter(a=>a.remplace).map(a=>a.remplace));
+  manqueJour(S,s).filter(l=>!couvert.has(l)).forEach(l=>alertes.push(LNOM[l]+' sans personne'));
   return {s,agents:ag,alertes}}
 
 function termes(x){return String(x||'').toLowerCase().split(/[,;]/).map(s=>s.trim()).filter(Boolean)}
@@ -581,7 +614,8 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 function ecrire(p){return p.catch(e=>toast('Pas enregistré : '+(e&&e.code||'erreur')))}
 const titreJour=s=>{const d=toD(s);return JL[wd(s)]+' '+d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear()};
 const tm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-const ordreL=a=>LIGNES.indexOf(a.ligne);
+const ordreL=a=>LIGNES.indexOf(a.base);
+const sousAg=(a,c)=>LNOM[a.base]+(a.remplace?(c?' > ':' · remplace ')+LNOM[a.remplace].toLowerCase():'')+(a.note&&!c?' · '+a.note:'');
 const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const semTxt=s=>s?'S'+String(s).split(/[^0-9]+/).filter(Boolean).join('-'):'';
 
@@ -624,7 +658,7 @@ function renderJour(){
   $('alertes').innerHTML=al.map(t=>'<li>'+esc(t)+'</li>').join('');
   const de=diatoEtat(S);if(!de.length&&S.diatoErr){$('diaInfo').hidden=false;$('diaInfo').textContent='Diatomée : '+S.diatoErr+' (réglage conso_sqlite dans config.php). Le planning utilise le cycle de 4 semaines.'}else{$('diaInfo').hidden=!de.length;}
   if(de.length)$('diaInfo').innerHTML='<b>Diatomée</b> (d\'après les relevés) : '+de.map(x=>'<span class="'+(x.r<0?'ko':x.r<=5?'wa':'')+'">'+esc(x.nom)+' '+esc(x.txt)+'</span>').join(' · ');
-  const cols=ag.map(a=>({k:a.nom,titre:a.nom,sous:LNOM[a.ligne]+(a.remplace?' (remplace)':''),seg:a.seg,segs:a.segs,rem:!!a.remplace}));
+  const cols=ag.map(a=>({k:a.nom,titre:a.nom,sous:sousAg(a),seg:a.seg,segs:a.segs,rem:!!a.remplace}));
   CUR={ctx:'jour',cols,items:D.items.map(i=>({...i,k:i.agent})),unplaced:D.unplaced};
   grille($('board'),cols,CUR.items);
   const tray=hors.map(i=>({src:'i',id:i.id,nom:i.nom,d:i.e-i.s,r:i.agent+' absent ou en repos'})).concat(D.unplaced.map(u=>({src:'u',id:u.id,nom:u.nom,d:u.duree,r:u.raison||''})));
@@ -1030,12 +1064,16 @@ function pageLignes(doc){
 function celluleLigne(l,s){
   const p=plan(s),g=postes(S.config,l,s);
   const tit=p.agents.find(a=>a.base===l);
+  const km=x=>x&&x[0][0]<720?'m':'a';
+  if(tit&&tit.absent){if(!g)return {k:'x',t:[tit.motif||'Congé']};
+    const r=p.agents.find(a=>a.remplace===l);
+    return {k:'x',t:[tit.motif||'Congé',r?'remplacé par '+r.nom:'NON COUVERT'],warn:!r}}
+  if(tit&&tit.remplace)return {k:km(tit.segs),t:[horTxt(tit.segs),'remplace '+LNOM[tit.remplace].toLowerCase()+(tit.note?' · '+tit.note:'')],T:travail(tit.segs),seg:tit.segs};
+  if(tit&&tit.repos)return {k:'r',t:['Repos',tit.note]};
+  if(tit&&tit.perso)return {k:km(tit.segs),t:[horTxt(tit.segs),'horaire modifié'],T:travail(tit.segs)};
+  if(tit&&tit.note&&tit.segs)return {k:km(tit.segs),t:[horTxt(tit.segs),tit.note],T:travail(tit.segs),seg:tit.segs};
   if(!g)return {k:'r',t:['Repos']};
-  if(tit&&tit.absent){const r=p.agents.find(a=>a.ligne===l&&a.nom!==tit.nom);
-    return {k:r?(g[0][0]<720?'m':'a'):'x',t:[horTxt(g),(r?'remplacé par '+r.nom:'NON COUVERT')+' · '+tit.motif],T:travail(g),warn:!r,seg:g}}
-  if(tit&&tit.remplace)return {k:'x',t:['Sur la '+LNOM[tit.remplace].toLowerCase(),'en remplacement']};
-  if(tit&&tit.perso)return {k:tit.seg&&tit.seg[0]<720?'m':'a',t:[horTxt(tit.segs),'horaire modifié'],T:travail(tit.segs)};
-  return {k:g[0][0]<720?'m':'a',t:[horTxt(g)],T:travail(g),seg:g}}
+  return {k:km(g),t:[horTxt(g)],T:travail(g),seg:g}}
 function renderSemaine(){
   renderLignes();
   if(!V.w0)V.w0=lundi(V.date);
@@ -1239,7 +1277,7 @@ function pageJourGrille(doc,s){
   // en-têtes
   ag.forEach((a,c)=>{const x=x0+tw+c*W;doc.setFillColor(11,61,92);doc.rect(x,y0,W-0.6,hh-0.6,'F');
     doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text(txt(a.nom),x+1.5,y0+4);
-    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text(txt(LNOM[a.ligne]+(a.remplace?' (rempl.)':'')+' · '+horTxt(a.segs||[a.seg])),x+1.5,y0+8)});
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text(txt(sousAg(a,1)+' · '+horTxt(a.segs||[a.seg])),x+1.5,y0+8)});
   // fond : hors poste gris, lignes des heures
   ag.forEach((a,c)=>{const x=x0+tw+c*W;doc.setFillColor(232,232,232);doc.rect(x,yb,W-0.6,y1-yb,'F');
     doc.setFillColor(255,255,255);(a.segs||[a.seg]).forEach(g=>doc.rect(x,Y(g[0]),W-0.6,(g[1]-g[0])*ppm,'F'))});
@@ -1276,7 +1314,7 @@ function pageJour(doc,s){
     const x=10+c*W,w=W-3;
     doc.setFillColor(11,61,92);doc.rect(x,23,w,12,'F');
     doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(txt(a.nom),x+2,28.5);
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(txt(LNOM[a.ligne]+(a.remplace?' (remplace)':'')+' · '+horTxt(a.segs||[a.seg])),x+2,32.8);
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(txt(sousAg(a)+' · '+horTxt(a.segs||[a.seg])),x+2,32.8);
     let y=39;doc.setTextColor(20);
     D.items.filter(i=>i.agent===a.nom).sort((u,v)=>u.s-v.s).forEach(i=>{
       doc.setFontSize(8.5);const L=doc.splitTextToSize(txt(i.nom),w-4);const h=4.2+L.length*3.6;
