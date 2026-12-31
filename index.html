@@ -236,7 +236,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <section id="v-moi" hidden>
 <h2>Mon espace – <span id="moiNom"></span></h2>
 <h3>Mon calendrier</h3>
-<div class="bar"><button id="calP" aria-label="Mois précédent">◀</button><strong id="calT"></strong><button id="calN" aria-label="Mois suivant">▶</button><span class="sp"></span><span id="calTot" class="pill"></span></div>
+<div class="bar"><button id="calP" aria-label="Mois précédent">◀</button><strong id="calT"></strong><button id="calN" aria-label="Mois suivant">▶</button><span class="sp"></span><span id="calTot" class="pill"></span><button id="calPdf">Imprimer (PDF)</button></div>
 <div id="cal"></div>
 <h3>Faire une demande</h3>
 <form id="moiF" class="bar"><select id="moiType" aria-label="Type de demande"><option value="conge">Congé</option><option value="horaire">Changement d'horaire</option></select><label>le / du <input type="date" id="moiDu" required></label><label id="moiAuL">au <input type="date" id="moiAu"></label><input type="time" id="moiDeb" aria-label="Arrivée" hidden><input type="time" id="moiFin" aria-label="Départ" hidden><span id="moiPrevu" class="note" hidden></span><input type="text" id="moiMot" placeholder="Motif (congés annuels, RTT…)" maxlength="200"><button class="main" type="submit">Envoyer la demande</button></form>
@@ -1091,6 +1091,7 @@ $('rUndo').onclick=()=>annuler('travaux');
 $('rCopie').onclick=()=>{const L=lignesTravaux(V.r0||lundi(V.date));const t='Travaux – '+$('rTitre').textContent+'\n'+L.map(r=>{const st=statut(r);return '- '+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+' '+(r.place?fmt(r.x.s)+' '+r.x.agent+' ':'')+': '+r.x.nom+' → '+({fait:'fait',rep:'reporté',np:'non placé',afaire:'à faire'}[st])}).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Récap copié'),()=>toast('Copie refusée'))};
 
 $('hAg').onchange=e=>{V.hAg=e.target.value;renderHeures()};$('hAn').onchange=e=>{V.hAn=+e.target.value||V.hAn;renderHeures()};
+$('calPdf').onclick=()=>faireLePdf('Calendrier_'+(S.moi||'agent')+'_'+V.cM+'.pdf',doc=>pageCalendrier(doc,S.moi,V.cM));
 $('calP').onclick=()=>{const [y,m]=V.cM.split('-').map(Number);const d=new Date(y,m-2,1);V.cM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderMoi()};
 $('calN').onclick=()=>{const [y,m]=V.cM.split('-').map(Number);const d=new Date(y,m,1);V.cM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderMoi()};
 $('moiType').onchange=()=>{const h=$('moiType').value==='horaire';$('moiAuL').hidden=h;$('moiDeb').hidden=!h;$('moiFin').hidden=!h;$('moiPrevu').hidden=!h;prevuMoi()};
@@ -1189,6 +1190,25 @@ function pageHoraires(doc,w0){
         if(sub){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text(doc.splitTextToSize(txt(sub),cw[i+1]-3).slice(0,2),x+2,y+9.5)}x+=cw[i+1]});
       doc.setFont('helvetica','bold');doc.setFontSize(10);doc.rect(x,y,cw[8],rh);doc.text(dur(tot),x+3,y+8);
       if(r){doc.setDrawColor(111,123,130);doc.setLineWidth(0.8);doc.line(x0,y,x0+cw.reduce((s,v)=>s+v,0),y);doc.setLineWidth(0.2)}})}}
+function pageCalendrier(doc,nom,ym){
+  const [y,m]=ym.split('-').map(Number),p1=ym+'-01',d0=lundi(p1),COL={m:[198,235,189],a:[255,233,163],r:[246,180,173],x:[225,228,230]};
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(11,61,92);
+  doc.text(txt('Calendrier de '+nom+' – '+MOIS[m-1]+' '+y),10,14);
+  const x0=10,wS=14,wD=(277-wS)/7,y0=22;let tot=0;
+  doc.setFontSize(9);doc.setTextColor(255);doc.setFillColor(11,61,92);doc.rect(x0,y0,277,7,'F');
+  doc.text('Sem.',x0+2,y0+4.8);JOURS.forEach((j,i)=>doc.text(j,x0+wS+i*wD+2,y0+4.8));
+  const sems=[];for(let s=d0;;s=addD(s,7)){sems.push(s);if(addD(s,6).slice(0,7)>ym||addD(s,7).slice(0,7)>ym)break}
+  const rh=Math.min(32,(190-y0-7-12)/sems.length);
+  sems.forEach((l,r)=>{const y=y0+7+r*rh;
+    doc.setFillColor(212,238,246);doc.rect(x0,y,wS,rh,'F');doc.setTextColor(11,61,92);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('S'+String(numSem(l)).padStart(2,'0'),x0+2,y+rh/2+1.5);
+    for(let i=0;i<7;i++){const s=addD(l,i),x=x0+wS+i*wD,dans=s.slice(0,7)===ym;
+      const a=dans&&s>=debutDecompte()?plan(s).agents.find(q=>q.nom===nom):null;let k='x',t=[];
+      if(a){if(a.absent){t=[a.motif]}else if(a.seg){k=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);tot+=T;t=[...(a.segs||[a.seg]).map(g=>fmt(g[0])+' – '+fmt(g[1])),dur(T)+(a.perso?' (modifié)':'')]}else{k='r';t=['Repos']}}
+      doc.setFillColor(...(dans?COL[k]:[245,245,245]));doc.setDrawColor(255);doc.rect(x,y,wD,rh,'FD');
+      doc.setTextColor(dans?20:170);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(String(toD(s).getDate()),x+2,y+5);
+      doc.setFont('helvetica','normal');doc.setFontSize(9);t.forEach((l2,n)=>doc.text(txt(l2),x+2,y+10+n*4.3))}});
+  doc.setTextColor(11,61,92);doc.setFont('helvetica','bold');doc.setFontSize(11);
+  doc.text(txt('Total du mois : '+dur(tot)),10,y0+7+sems.length*rh+8);doc.setTextColor(0)}
 async function faireLePdf(nom,dessin){
   toast('Création du PDF…');
   let J;try{J=await chargerPdf()}catch(e){toast('Impossible de charger l\'outil PDF');return}
