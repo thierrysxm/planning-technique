@@ -431,7 +431,7 @@ function brut(S,a,d){const cfg=S.config,base=ligneBase(cfg,a,d),x=absDe(S,a.nom,
   if(base==='L4'){const m=manqueJour(S,d);if(m.length)return {k:'rempl',ligne:m[0],remplace:m[0],segs:postes(cfg,m[0],d)}}
   return {k:base==='L4'?'l4':'own',ligne:base,segs:postes(cfg,base,d)}}
 /* semaine du remplaçant : au plus 5 jours d'affilée (6 en dernier recours) et 11 h de repos entre deux journées */
-const MAXJ=5,MAXJ_ABS=6,REPOS=11*60,JMAX=7*60,FIN_DECALE=14*60,FERME=19*60;
+const MAXJ=5,MAXJ_ABS=6,REPOS=11*60,JMAX=7*60,FIN_DECALE=14*60,FERME=19*60,APM=13*60;   // moins de 2 h après 13h : journée continue jusqu'à 14h maxi
 /* minutes où quelqu'un d'autre que a est présent ce jour-là */
 function couverture(S,a,d){const c=new Array(1441).fill(false);
   S.config.agents.filter(b=>b.nom&&b.nom!==a.nom).forEach(b=>{const r=brut(S,b,d);(r.segs||[]).forEach(x=>{for(let t=x[0];t<x[1];t++)c[t]=true})});return c}
@@ -469,7 +469,7 @@ function journeesAgent(S,a,lun){
       const deb=j.segs[j.segs.length-1][1]>=FERME,g0=j.segs,ng=rogne(g0,T-JMAX,deb),cv=couverture(S,a,j.d);
       let res=ng;
       if(deb){const s0=g0[0][0],s1=ng[0][0];let t=s0;while(t<s1&&cv[t])t++;if(t<s1)res=[[t,ng[0][1]],...ng.slice(1)]}
-      else{const e0=g0[g0.length-1][1],e1=ng[ng.length-1][1];let t=e0;while(t>e1&&cv[t-1])t--;if(t>e1){res=ng.slice();res[res.length-1]=[res[res.length-1][0],t]}}
+      else{const e0=g0[g0.length-1][1],e1=ng[ng.length-1][1];let t=e0;while(t>e1&&cv[t-1])t--;if(e0-APM<120)t=Math.min(t,Math.max(e1,FIN_DECALE));if(t>e1){res=ng.slice();res[res.length-1]=[res[res.length-1][0],t]}}
       j.segs=res;j.note=(j.note?j.note+' · ':'')+(travail(res)>JMAX?'réduit (sans laisser de trou)':'réduit à 7 h')})}
   const r={};J.slice(21,28).forEach(j=>r[j.d]=j);memoR.v[id]=r;return r}
 

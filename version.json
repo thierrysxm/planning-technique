@@ -1,1 +1,1 @@
-{"version":"2026-12-31.28","fichiers":["index.html","api.php"],"notes":"Remplacement : la réduction à 7 h ne laisse jamais de trou (début avancé ou fin prolongée pour faire le lien)."}
+{"version":"2026-12-31.29","fichiers":["index.html","api.php"],"notes":"Remplacement : journée continue jusqu à 14 h maxi quand il reste moins de 2 h l après-midi."}
