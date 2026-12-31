@@ -266,6 +266,9 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 .tt input[type=checkbox]{width:22px;height:22px}
 .tt select{max-width:170px}
 .del{min-height:36px;padding:0 10px;color:var(--bad)}
+.tt td.grip{cursor:grab;font-size:20px;color:var(--mute);padding:0 8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.tt tr.glisse{background:var(--aqua);outline:2px solid var(--aquab)}
+.ro .tt td.grip{visibility:hidden}
 </style>
 <section id="v-taches" hidden>
 <h2>Tâches habituelles</h2>
@@ -1030,7 +1033,7 @@ function renderSemaine(){
 function rowT(t){
   const opt=(l,v)=>l.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
   const pad=v=>{const m=hm(v);return m==null?'':tm(m)};
-  return '<tr data-id="'+esc(t.id)+'"><td class="name"><input type="text" class="n" data-f="nom" value="'+esc(t.nom)+'" aria-label="Tâche"></td>'+
+  return '<tr data-id="'+esc(t.id)+'"><td class="grip" title="Glisser pour changer l\'ordre">⠿</td><td class="name"><input type="text" class="n" data-f="nom" value="'+esc(t.nom)+'" aria-label="Tâche"></td>'+
     JOURS.map((j,i)=>'<td><input type="checkbox" data-f="j'+i+'"'+(t.jours&&t.jours[i]?' checked':'')+' aria-label="'+j+'"></td>').join('')+
     '<td><input type="number" class="s" data-f="duree" min="5" step="5" value="'+esc(t.duree)+'" aria-label="Durée"></td>'+
     '<td><select data-f="qui" aria-label="Qui">'+opt(QUI,t.qui)+'</select></td>'+
@@ -1045,7 +1048,7 @@ function rowT(t){
     '<td><button class="del" data-del>✕</button></td></tr>'}
 function renderTaches(force){
   const tb=$('tt');if(!force&&tb.contains(document.activeElement))return;
-  tb.innerHTML='<tr><th>Tâche</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Durée (min)</th><th>Qui</th><th>Nb</th><th>Priorité</th><th>Si au moins (pers.)</th><th>Au plus tôt</th><th>Au plus tard</th><th>À 2 (moitié chacun)</th><th>Fréquence</th><th>Semaines</th><th></th></tr>'+
+  tb.innerHTML='<tr><th></th><th>Tâche</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Durée (min)</th><th>Qui</th><th>Nb</th><th>Priorité</th><th>Si au moins (pers.)</th><th>Au plus tôt</th><th>Au plus tard</th><th>À 2 (moitié chacun)</th><th>Fréquence</th><th>Semaines</th><th></th></tr>'+
     (S.taches.length?S.taches.map(rowT).join(''):'<tr><td colspan="17" class="note">Aucune tâche pour l\'instant</td></tr>')}
 function sauverT(t){const i=S.taches.findIndex(x=>x.id===t.id);if(i<0)S.taches.push(t);else S.taches[i]=t;inval();
   if(db){const {id,...b}=t;ecrire(db.doc('taches/'+id).set(b))}}
@@ -1156,6 +1159,18 @@ $('dTray').onclick=()=>{$('dlg').close();deposer('i',E.id,null)};
 $('dDel').onclick=supprimerBloc;
 $('wprev').onclick=()=>{V.w0=addD(V.w0||lundi(V.date),-28);renderSemaine()};$('wnext').onclick=()=>{V.w0=addD(V.w0||lundi(V.date),28);renderSemaine()};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();aller(g.dataset.go)}});
+/* réordonner les tâches en glissant la poignée */
+let GR=null;
+$('tt').addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(!g||document.body.classList.contains('ro'))return;
+  e.preventDefault();GR={tr:g.closest('tr')};GR.tr.classList.add('glisse');g.setPointerCapture&&g.setPointerCapture(e.pointerId)});
+addEventListener('pointermove',e=>{if(!GR)return;e.preventDefault();
+  const el=document.elementFromPoint(e.clientX,e.clientY),tr=el&&el.closest('#tt tr[data-id]');
+  if(tr&&tr!==GR.tr){const r=tr.getBoundingClientRect();tr.parentNode.insertBefore(GR.tr,e.clientY<r.top+r.height/2?tr:tr.nextSibling)}
+  if(e.clientY>innerHeight-50)scrollBy(0,14);else if(e.clientY<50)scrollBy(0,-14)},{passive:false});
+addEventListener('pointerup',async()=>{if(!GR)return;const tr=GR.tr;GR=null;tr.classList.remove('glisse');
+  const ids=[...$('tt').querySelectorAll('tr[data-id]')].map(x=>x.dataset.id);let n=0;
+  for(let i=0;i<ids.length;i++){const t=S.taches.find(x=>x.id===ids[i]);if(t&&t.ord!==i+1){sauverT({...t,ord:i+1});n++}}
+  S.taches.sort((x,y)=>(x.ord||0)-(y.ord||0));if(n){renderPal();toast('Ordre enregistré')}});
 $('tt').addEventListener('change',e=>{
   const tr=e.target.closest('tr[data-id]');if(!tr)return;const t=clone(S.taches.find(x=>x.id===tr.dataset.id)||{id:tr.dataset.id});
   const f=e.target.dataset.f;if(!f)return;
@@ -1339,7 +1354,7 @@ async function connecterServeur(){
   const diato=()=>api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
   try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif'){comptes();migrations()}}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
   if(!connecterServeur.t){
-    connecterServeur.t=setInterval(()=>{const f=document.activeElement;if(!G&&!$('dlg').open&&!(f&&f.matches('input,select,textarea'))&&!document.hidden)d.charger().catch(()=>{})},20000);
+    connecterServeur.t=setInterval(()=>{const f=document.activeElement;if(!G&&!GR&&!$('dlg').open&&!(f&&f.matches('input,select,textarea'))&&!document.hidden)d.charger().catch(()=>{})},20000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)d.charger().catch(()=>{})})}}
 function telechargerServeur(nom,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 $('lForm').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';
