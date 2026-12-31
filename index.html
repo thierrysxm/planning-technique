@@ -431,7 +431,12 @@ function brut(S,a,d){const cfg=S.config,base=ligneBase(cfg,a,d),x=absDe(S,a.nom,
   if(base==='L4'){const m=manqueJour(S,d);if(m.length)return {k:'rempl',ligne:m[0],remplace:m[0],segs:postes(cfg,m[0],d)}}
   return {k:base==='L4'?'l4':'own',ligne:base,segs:postes(cfg,base,d)}}
 /* semaine du remplaçant : au plus 5 jours d'affilée (6 en dernier recours) et 11 h de repos entre deux journées */
-const MAXJ=5,MAXJ_ABS=6,REPOS=11*60;
+const MAXJ=5,MAXJ_ABS=6,REPOS=11*60,JMAX=7*60,FIN_DECALE=14*60,FERME=19*60;
+/* retire « ex » minutes au début (debut=true) ou à la fin d'une journée */
+function rogne(g,ex,debut){g=g.map(x=>x.slice());
+  if(debut){while(ex>0&&g.length){const x=g[0],l=x[1]-x[0];if(l<=ex){ex-=l;g.shift()}else{x[0]+=ex;ex=0}}}
+  else{while(ex>0&&g.length){const x=g[g.length-1],l=x[1]-x[0];if(l<=ex){ex-=l;g.pop()}else{x[1]-=ex;ex=0}}}
+  return g}
 let memoR={k:null,v:{}};
 function journeesAgent(S,a,lun){
   const key=JSON.stringify([S.absences,S.config]);if(memoR.k!==key)memoR={k:key,v:{}};
@@ -450,9 +455,15 @@ function journeesAgent(S,a,lun){
   for(let i=1;i<J.length;i++){const p=J[i-1],c=J[i];if(!trav(p)||!trav(c))continue;
     const fin=p.segs[p.segs.length-1][1],mini=fin+REPOS-1440,deb=c.segs[0][0];
     if(deb>=mini)continue;
-    if(c.k==='l4'){const dl=mini-deb;c.segs=c.segs.map(x=>[x[0]+dl,x[1]+dl]);c.k='l4';c.note='décalé : 11 h de repos'}
+    if(c.k==='l4'){const D=travail(c.segs),fin2=Math.max(mini+60,Math.min(mini+Math.min(D,JMAX),FIN_DECALE));c.segs=[[mini,fin2]];c.court=true;c.note='petite journée : 11 h de repos'}
     else if(p.k==='l4'){const dl=deb-(fin+REPOS-1440);const ns=p.segs.map(x=>[x[0],x[1]+dl]);if(ns[ns.length-1][1]>ns[ns.length-1][0]){p.segs=ns;p.note='écourté : 11 h de repos'}else c.alerte=a.nom+' : moins de 11 h de repos'}
     else c.alerte=a.nom+' : moins de 11 h de repos avant le '+JOURS[wd(c.d)].toLowerCase()}
+  // 3) semaine de remplacement à 5 jours ou plus : 7 h par jour maxi
+  //    journée qui finit tard (fermeture) : on rogne le début ; sinon on rogne la fin
+  for(let w=0;w<5;w++){const S7=J.slice(w*7,w*7+7);
+    if(!S7.some(j=>j.k==='rempl')||S7.filter(trav).length<5)continue;
+    S7.forEach(j=>{if(!trav(j)||j.court||(j.k!=='rempl'&&j.k!=='l4'))return;const T=travail(j.segs);if(T<=JMAX)return;
+      j.segs=rogne(j.segs,T-JMAX,j.segs[j.segs.length-1][1]>=FERME);j.note=(j.note?j.note+' · ':'')+'réduit à 7 h'})}
   const r={};J.slice(21,28).forEach(j=>r[j.d]=j);memoR.v[id]=r;return r}
 
 /* qui travaille ce jour-là, sur quelle ligne, avec quels horaires */
