@@ -196,6 +196,8 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 #rt tr.st-np td:nth-child(5){color:var(--bad);font-weight:600}
 #rt td{padding:6px 8px}#rt .rf{min-height:36px}
 .blk.fait{opacity:.55}.blk.rep{opacity:.4;border-style:dashed}
+.blk.maint{border:2px solid var(--bad);border-left-width:6px;background:#fde3df}
+.pal.maint{border:2px solid var(--bad);border-left-width:6px;background:#fde3df;font-weight:700}
 .blk.trav{border-color:#c0631c;background:var(--ld15)}
 .ro #rRep,.ro #rUndo,.ro .rf{display:none}
 </style>
@@ -344,7 +346,7 @@ dialog .bar{margin-top:14px}
 <label><span id="dAgL">Agent</span> <select id="dAg"></select></label>
 <label>Début <input type="time" id="dDeb" step="300"></label>
 <label>Durée (min) <input type="number" id="dDur" min="5" step="5"></label>
-<div id="dEtatW" style="font-size:15px;margin:8px 0"><label style="display:inline"><input type="checkbox" id="dTrav"> Travaux (suivi dans le récap)</label> &nbsp; <label style="display:inline"><input type="checkbox" id="dFait"> Fait</label></div>
+<div id="dEtatW" style="font-size:15px;margin:8px 0"><label style="display:inline"><input type="checkbox" id="dTrav"> Travaux (suivi dans le récap)</label> &nbsp; <label style="display:inline"><input type="checkbox" id="dFait"> Fait</label><br><label style="display:inline;color:var(--bad);font-weight:600"><input type="checkbox" id="dMaint"> 🔧 Maintenance / opération technique</label></div>
 <div id="dSemW" style="font-size:14px">Semaines du cycle : <label style="display:inline"><input type="checkbox" id="dS1"> 1</label> <label style="display:inline"><input type="checkbox" id="dS2"> 2</label> <label style="display:inline"><input type="checkbox" id="dS3"> 3</label> <label style="display:inline"><input type="checkbox" id="dS4"> 4</label></div>
 <div class="bar"><button class="main" id="dOk">Enregistrer</button><button id="dTray">Non placée</button><button id="dDel" style="color:var(--bad)">Supprimer</button><button id="dX">Fermer</button></div>
 </dialog>
@@ -598,7 +600,7 @@ function grille(el,cols,items,opt){
     mine.forEach(i=>{if(i.s>=fin&&grp.length){clore()}let l=lanes.findIndex(e=>e<=i.s);if(l<0){l=lanes.length;lanes.push(i.e)}else lanes[l]=i.e;pos.set(i,{l,n:1});grp.push(i);fin=Math.max(fin,i.e)});clore();
     mine.forEach(i=>{const P=pos.get(i);
       const bad=!opt.libreChevauche&&c.seg&&(!(c.segs||[c.seg]).some(g=>i.s>=g[0]&&i.e<=g[1])||mine.some(o=>o!==i&&i.s<o.e&&i.e>o.s));
-      t+='<div class="blk'+(i.prog?' prog':'')+(bad?' bad':'')+(i.ent?' ent':'')+(i.fait?' fait':'')+(i.rep?' rep':'')+(i.trav&&!i.prog?' trav':'')+'" data-src="i" data-id="'+esc(i.id)+'" style="top:'+((i.s-360)*V.ppm)+'px;height:'+Math.max((i.e-i.s)*V.ppm-1,14)+'px;left:calc('+(P.l*100/P.n)+'% + 2px);right:auto;width:calc('+(100/P.n)+'% - 4px)"><i>'+(i.fait?'✓ ':'')+(i.rep?'→ ':'')+fmt(i.s)+'</i>'+(i.sem?'<b>'+esc(semTxt(i.sem))+'</b>':'')+esc(i.nom)+(i.qui?'<u>'+esc(i.qui)+'</u>':'')+'</div>'});
+      t+='<div class="blk'+(i.prog?' prog':'')+(bad?' bad':'')+(i.ent?' ent':'')+(i.fait?' fait':'')+(i.rep?' rep':'')+(i.trav&&!i.prog&&!i.maint?' trav':'')+(i.maint?' maint':'')+'" data-src="i" data-id="'+esc(i.id)+'" style="top:'+((i.s-360)*V.ppm)+'px;height:'+Math.max((i.e-i.s)*V.ppm-1,14)+'px;left:calc('+(P.l*100/P.n)+'% + 2px);right:auto;width:calc('+(100/P.n)+'% - 4px)"><i>'+(i.fait?'✓ ':'')+(i.rep?'→ ':'')+(i.maint?'🔧 ':'')+fmt(i.s)+'</i>'+(i.sem?'<b>'+esc(semTxt(i.sem))+'</b>':'')+esc(i.nom)+(i.qui?'<u>'+esc(i.qui)+'</u>':'')+'</div>'});
     h+=t+'</div>'});
   el.innerHTML=h}
 
@@ -663,11 +665,12 @@ function placer(d,date,b,s,pref){
 function ecrireJour(s,d){S.days[s]={items:d.items,unplaced:d.unplaced};if(db)ecrire(db.doc('days/'+s).set({date:s,items:d.items,unplaced:d.unplaced}))}
 function deposerHebdo(src,id,date,s){
   const parts=[],snap=x=>parts.push({s:x,avant:S.days[x]?clone(S.days[x]):null});
-  if(src==='p'){const t=tache(id);if(!t||!date)return;snap(date);const d=jourData(date);placer(d,date,{nom:t.nom,tid:t.id,L:+t.duree||30,qui:t.qui,extra:{trav:estTravaux(t)}},s,null);ecrireJour(date,d)}
+  if(src==='p'&&id==='__MAINT'){if(!date)return;snap(date);const d=jourData(date);placer(d,date,{nom:'Maintenance : à décrire',tid:'',L:60,qui:'Tech',extra:{trav:true,maint:true}},s,null);ecrireJour(date,d);toast('Maintenance ajoutée : touche le bloc pour ouvrir la journée et la décrire')}
+  else if(src==='p'){const t=tache(id);if(!t||!date)return;snap(date);const d=jourData(date);placer(d,date,{nom:t.nom,tid:t.id,L:+t.duree||30,qui:t.qui,extra:{trav:estTravaux(t)}},s,null);ecrireJour(date,d)}
   else{const it=CUR.items.find(x=>x.id===id);if(!it)return;const from=it.k;snap(from);if(date&&date!==from)snap(date);
     const df=jourData(from),o=df.items.find(x=>x.id===it.oid);if(!o)return;df.items=df.items.filter(x=>x!==o);
     if(!date){df.unplaced.push({id:o.id,nom:o.nom,tid:o.tid,duree:o.e-o.s,raison:'retirée à la main'});ecrireJour(from,df)}
-    else{const dt=date===from?df:jourData(date);placer(dt,date,{id:o.id,nom:o.nom,tid:o.tid,L:o.e-o.s,qui:(tache(o.tid)||{}).qui,prog:o.prog,extra:{trav:o.trav,fait:o.fait,de:o.de}},s,o.agent);
+    else{const dt=date===from?df:jourData(date);placer(dt,date,{id:o.id,nom:o.nom,tid:o.tid,L:o.e-o.s,qui:(tache(o.tid)||{}).qui,prog:o.prog,extra:{trav:o.trav,fait:o.fait,de:o.de,maint:o.maint}},s,o.agent);
       ecrireJour(from,df);if(date!==from)ecrireJour(date,dt)}}
   undo.push({k:'hebdo',parts});inval();render()}
 
@@ -688,7 +691,7 @@ function renderTravaux(){
   $('rStats').innerHTML=[['Prévus',L.length,''],['Faits',n.fait,dur(m.fait)],['Restants',n.afaire+n.np,dur(m.reste)],['Reportés',n.rep,'']].map(x=>'<div><b>'+x[1]+'</b>'+x[0]+(x[2]?'<small> · '+x[2]+'</small>':'')+'</div>').join('');
   const lib={fait:'✓ Fait',rep:'Reporté',np:'Non placé',afaire:'À faire'};
   $('rt').innerHTML='<tr><th>Jour</th><th>Heure</th><th>Agent</th><th>Travaux</th><th>État</th><th></th></tr>'+(L.length?L.map((r,i)=>{const st=statut(r),retard=st==='afaire'&&r.s<auj;
-    return '<tr class="st-'+st+'"><td><a href="#jour" data-go="'+r.s+'">'+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+'</a></td><td>'+(r.place?fmt(r.x.s)+'–'+fmt(r.x.e):'')+'</td><td>'+esc(r.place?r.x.agent:'')+'</td><td class="name">'+esc(r.x.nom)+(r.x.de?'<small> (reporté du '+dfr(r.x.de)+')</small>':'')+'</td><td>'+(st==='rep'?'Reporté au '+dfr(r.x.rep):lib[st]+(retard?' · en retard':''))+'</td><td>'+(st==='rep'?'':'<button class="rf" data-i="'+i+'">'+(r.x.fait?'Annuler':'Fait')+'</button>')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="note">Aucun travaux cette semaine. Pose des blocs de travaux dans la vue Jour ou Semaine.</td></tr>');
+    return '<tr class="st-'+st+'"><td><a href="#jour" data-go="'+r.s+'">'+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+'</a></td><td>'+(r.place?fmt(r.x.s)+'–'+fmt(r.x.e):'')+'</td><td>'+esc(r.place?r.x.agent:'')+'</td><td class="name">'+(r.x.maint?'<b style="color:var(--bad)">🔧 </b>':'')+esc(r.x.nom)+(r.x.de?'<small> (reporté du '+dfr(r.x.de)+')</small>':'')+'</td><td>'+(st==='rep'?'Reporté au '+dfr(r.x.rep):lib[st]+(retard?' · en retard':''))+'</td><td>'+(st==='rep'?'':'<button class="rf" data-i="'+i+'">'+(r.x.fait?'Annuler':'Fait')+'</button>')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="note">Aucun travaux cette semaine. Pose des blocs de travaux dans la vue Jour ou Semaine.</td></tr>');
   $('rt').L=L;
   $('rRep').disabled=!(n.afaire+n.np)}
 function basculerFait(r){
@@ -701,7 +704,7 @@ function reporter(){
   let ok=0,np=0;
   L.forEach(r=>{const cible=addD(r.s,7),src=jour(r.s),dst=jour(cible);
     const arr=r.place?src.items:src.unplaced,x=arr.find(y=>y.id===r.x.id);if(!x)return;
-    const nv={id:uid(),nom:x.nom,tid:x.tid,L:r.place?x.e-x.s:(+x.duree||30),qui:(tache(x.tid)||{}).qui,prog:false,muet:true,extra:{trav:true,de:r.s}};
+    const nv={id:uid(),nom:x.nom,tid:x.tid,L:r.place?x.e-x.s:(+x.duree||30),qui:(tache(x.tid)||{}).qui,prog:false,muet:true,extra:{trav:true,de:r.s,maint:!!x.maint}};
     const res=placer(dst,cible,nv,r.place?x.s:(hm((tache(x.tid)||{}).tot)??360),r.place?x.agent:null);
     if(res)ok++;else np++;
     x.rep=cible});
@@ -850,7 +853,8 @@ function blocs(){const vu=new Set(),out=[];S.taches.forEach(t=>{if(!t.nom)return
 function renderPal(){
   const q=($('palQ').value||'').toLowerCase();
   const l=blocs().filter(t=>!q||t.nom.toLowerCase().includes(q));
-  $('palList').innerHTML=l.length?l.map(t=>'<div class="pal'+(t.qui==='Entretien'?' e':'')+'" data-src="p" data-id="'+esc(t.id)+'">'+esc(t.nom)+'<small>'+esc(t.duree)+' min · '+esc(t.qui||'')+'</small></div>').join(''):'<span class="note">Aucun bloc</span>'}
+  const mt='<div class="pal maint" data-src="p" data-id="__MAINT">🔧 Maintenance / opération technique<small>à décrire en la posant · 60 min</small></div>';
+  $('palList').innerHTML=mt+(l.length?l.map(t=>'<div class="pal'+(t.qui==='Entretien'?' e':'')+'" data-src="p" data-id="'+esc(t.id)+'">'+esc(t.nom)+'<small>'+esc(t.duree)+' min · '+esc(t.qui||'')+'</small></div>').join(''):'')}
 
 /* ---------- modifications d'une journée ---------- */
 function modifier(fn){modifierDate(V.date,fn)}
@@ -877,13 +881,15 @@ function deposer(src,id,k,s){
   if(CUR.ctx==='hebdo'){deposerHebdo(src,id,k,s);return}
   if(CUR.ctx==='type'){
     modifierType(arr=>{
+      if(src==='p'&&id==='__MAINT'){toast('Une maintenance se pose sur une date (vue Jour ou Semaine), pas dans la semaine type');return}
       if(src==='p'){const t=tache(id);if(!t||!k)return;arr.push({id:uid(),l:k,s,e:s+(+t.duree||30),nom:t.nom,tid:t.id,sem:V.tsem?String(V.tsem):''});return}
       const b=arr.find(x=>x.id===id);if(!b)return;
       if(!k)return arr.filter(x=>x!==b);
       const L=b.e-b.s;b.l=k;b.s=s;b.e=s+L});
     return}
   modifier(d=>{
-    if(src==='p'){const t=tache(id);if(!t||!k)return;d.items.push({id:uid(),agent:k,s,e:s+(+t.duree||30),nom:t.nom,tid:t.id,trav:estTravaux(t)})}
+    if(src==='p'&&id==='__MAINT'){if(!k)return;const nid=uid();d.items.push({id:nid,agent:k,s,e:s+60,nom:'Maintenance : ',tid:'',trav:true,maint:true});setTimeout(()=>ouvrir('i',nid),50)}
+    else if(src==='p'){const t=tache(id);if(!t||!k)return;d.items.push({id:uid(),agent:k,s,e:s+(+t.duree||30),nom:t.nom,tid:t.id,trav:estTravaux(t)})}
     else if(src==='i'){const it=d.items.find(x=>x.id===id);if(!it)return;const L=it.e-it.s;
       if(k){it.agent=k;it.s=s;it.e=s+L}else{d.items=d.items.filter(x=>x!==it);d.unplaced.push({id:it.id,nom:it.nom,tid:it.tid,duree:L,raison:'retirée à la main'})}}
     else{const u=d.unplaced.find(x=>x.id===id);if(!u||!k)return;d.unplaced=d.unplaced.filter(x=>x!==u);
@@ -892,7 +898,7 @@ function deposer(src,id,k,s){
 /* ---------- glisser-déposer (souris et doigt) ---------- */
 let G=null;
 function trouver(src,id){
-  if(src==='p'){const t=tache(id);return t&&{id:t.id,nom:t.nom,duree:t.duree}}
+  if(src==='p'){if(id==='__MAINT')return {id,nom:'Maintenance : ',duree:60,maint:true};const t=tache(id);return t&&{id:t.id,nom:t.nom,duree:t.duree}}
   return src==='i'?CUR.items.find(x=>x.id===id):CUR.unplaced.find(x=>x.id===id)}
 function down(ev){
   const el=ev.target.closest('.blk,.card,.pal');if(!el||ev.button>0||document.body.classList.contains('ro'))return;
@@ -953,7 +959,7 @@ function ouvrir(src,id,pre){
   $('dSemW').hidden=!ty;
   const sem=it?String(it.sem||''):(V.tsem?String(V.tsem):'');
   [1,2,3,4].forEach(n=>$('dS'+n).checked=!sem||sem.split(/[^0-9]+/).includes(String(n)));
-  $('dEtatW').hidden=ty;$('dTrav').checked=it?!!(it.trav||it.prog):(pre?estTravaux(tache(pre.id)||pre):true);$('dFait').checked=!!(it&&it.fait);
+  $('dEtatW').hidden=ty;$('dTrav').checked=it?!!(it.trav||it.prog):(pre?estTravaux(tache(pre.id)||pre):true);$('dFait').checked=!!(it&&it.fait);$('dMaint').checked=!!(it?it.maint:(pre&&pre.maint));
   $('dTray').hidden=!it||src!=='i'||ty;$('dDel').hidden=!it;
   $('dlg').showModal()}
 function valider(){
@@ -968,10 +974,10 @@ function valider(){
       else{const t=S.taches.find(x=>x.nom===nom);arr.push({id:uid(),l:k,s,e:s+L,nom,tid:t?t.id:'',sem})}});
     return}
   modifier(d=>{
-    const trav=$('dTrav').checked,fait=$('dFait').checked;
-    if(!E.src){const t=S.taches.find(x=>x.nom===nom);d.items.push({id:uid(),agent:k,s,e:s+L,nom,tid:t?t.id:'',trav,fait});return}
-    if(E.src==='i'){const it=d.items.find(x=>x.id===E.id);if(it)Object.assign(it,{agent:k,s,e:s+L,nom,trav,fait})}
-    else{const u=d.unplaced.find(x=>x.id===E.id);if(u){d.unplaced=d.unplaced.filter(x=>x!==u);d.items.push({id:u.id,agent:k,s,e:s+L,nom,tid:u.tid,prog:String(u.tid||'').startsWith('P:'),trav,fait,de:u.de})}}})}
+    const maint=$('dMaint').checked,trav=$('dTrav').checked||maint,fait=$('dFait').checked;
+    if(!E.src){const t=S.taches.find(x=>x.nom===nom);d.items.push({id:uid(),agent:k,s,e:s+L,nom,tid:t?t.id:'',trav,fait,maint});return}
+    if(E.src==='i'){const it=d.items.find(x=>x.id===E.id);if(it)Object.assign(it,{agent:k,s,e:s+L,nom,trav,fait,maint})}
+    else{const u=d.unplaced.find(x=>x.id===E.id);if(u){d.unplaced=d.unplaced.filter(x=>x!==u);d.items.push({id:u.id,agent:k,s,e:s+L,nom,tid:u.tid,prog:String(u.tid||'').startsWith('P:'),trav,fait,maint,de:u.de})}}})}
 function supprimerBloc(){
   $('dlg').close();
   if(CUR.ctx==='type'){modifierType(arr=>arr.filter(x=>x.id!==E.id));return}
