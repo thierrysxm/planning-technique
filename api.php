@@ -134,7 +134,8 @@ switch ($action) {
                 $q = $s->query('SELECT d FROM r WHERE dia_' . $k . ' > 0 ORDER BY d DESC LIMIT 60');
                 $f[$k] = ['nom' => $nom, 'dates' => $q->fetchAll(PDO::FETCH_COLUMN)];
             }
-            sortie(['jours' => $jours, 'filtres' => $f]);
+            $rel = $s->query("SELECT d, heure, deb_sportif, deb_ludique, deb_patau FROM r WHERE heure IS NOT NULL AND heure <> '' ORDER BY d DESC LIMIT 8")->fetchAll(PDO::FETCH_ASSOC);
+            sortie(['jours' => $jours, 'filtres' => $f, 'releves' => $rel]);
         } catch (Throwable $e) {
             sortie(['erreur' => 'lecture des relevés impossible'], 500);
         }

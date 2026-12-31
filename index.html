@@ -267,6 +267,10 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <h3>Horaires des lignes</h3>
 <p class="note">Format 6:00-13:30 ; journée coupée : 6:00-12:00 13:30-16:00 ; vide = repos.</p>
 <div class="scroll"><table class="tt" id="cH"></table></div>
+<h3>Diatomée : lavage avancé si le débit baisse</h3>
+<p class="note">Chaque filtre est lavé au plus tard 28 jours après le dernier lavage (réglage des relevés). Si le débit calculé à partir des relevés du matin passe sous le mini, ou à moins de la marge au-dessus, le lavage est programmé le jeudi de la semaine suivante. Laisse le mini vide pour ne pas utiliser le débit. Le débit actuel est la moyenne des deux derniers relevés.</p>
+<div class="scroll" id="cDia"></div>
+<div class="bar"><label>Marge « proche du mini » <input type="number" id="cDmarge" min="0" max="50" step="1" style="width:70px"> %</label></div>
 <div class="bar" style="margin-top:12px"><button class="main" id="cSave">Enregistrer les réglages</button></div>
 </section>
 </main>
@@ -430,6 +434,17 @@ function typeActif(S){return Object.values(S.type||{}).some(a=>a&&a.length)}
 function journeeAuto(S,s,p){return typeActif(S)?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
 
 /* ---------- diatomée lue dans les relevés (conso) ---------- */
+function debitActuel(S,k){
+  const R=((S.diato||{}).releves||[]).filter(r=>r.heure&&r['deb_'+k]!=null&&r['deb_'+k]!=='').slice().sort((a,b)=>a.d<b.d?1:-1);
+  const dates=((((S.diato||{}).filtres||{})[k]||{}).dates)||[],div=k==='patau'?1000:1,v=[];
+  for(let i=0;i+1<R.length&&v.length<2;i++){const a=R[i],b=R[i+1];
+    if(dates.some(d=>d>b.d&&d<=a.d))continue;               // diatomée entre deux relevés : on ne compte pas cet écart
+    const h=(new Date(a.d+'T'+a.heure)-new Date(b.d+'T'+b.heure))/36e5,x=(+a['deb_'+k]-+b['deb_'+k])/div;
+    if(h>2&&x>=0)v.push(x/h)}
+  return v.length?v.reduce((s,x)=>s+x,0)/v.length:null}
+function debitBas(S,k){const C=(S.config.diato||{}),m=+((C[k]||{}).min)||0;if(!m)return null;const d=debitActuel(S,k);if(d==null)return null;
+  return {d,m,bas:d<=m*(1+(C.marge==null?10:+C.marge)/100),sous:d<m}}
+
 const estDiato=nom=>/^\s*diatom/i.test(String(nom||''));
 function diatoJour(S,s){
   const D=S.diato;if(!D||!D.filtres)return null;
@@ -444,14 +459,21 @@ function diatoJour(S,s){
     const base={id:'DIA:'+k,nom:'DIATOMÉE – filtre '+f.nom,duree:+modele.duree||90,qui:modele.qui||'Tech',nb:1,tot:hm(modele.tot)??360,tard:hm(modele.tard)??720};
     if(dates.includes(s)){out.push({...base,fait:true});return}
     if(s<auj||!last)return;
-    for(let n=1;n<40;n++){const p=prevu(addD(last,n*pas));if(p===s){out.push({...base,fait:false});break}if(p>s)break}});
+    const db=debitBas(S,k);let premier=prevu(addD(last,pas));
+    if(db&&db.bas){let x=addD(lundi(auj),7+jp);if(bacs(x))x=addD(x,7);if(x<premier)premier=x}
+    if(premier===s){out.push({...base,nom:base.nom+(db&&db.bas&&premier<prevu(addD(last,pas))?' (débit bas)':''),fait:false});return}
+    for(let n=2;n<40;n++){const p=prevu(addD(last,n*pas));if(p<=premier)continue;if(p===s){out.push({...base,fait:false});break}if(p>s)break}});
   return out}
 function diatoEtat(S){
   const D=S.diato;if(!D||!D.filtres)return [];const auj=iso(new Date());
   return Object.keys(D.filtres).map(k=>{const f=D.filtres[k],d=(f.dates||[]).slice().sort().pop();
     if(!d)return {nom:f.nom,txt:'aucune enregistrée'};
     const ech=addD(d,+D.jours||28),r=Math.round((toD(ech)-toD(auj))/864e5);
-    return {nom:f.nom,r,txt:r<0?'en retard de '+(-r)+' j':r===0?"à faire aujourd'hui":'dans '+r+' j',ech,der:d}})}
+    const db=debitBas(S,k),dv=debitActuel(S,k);
+    let txt=r<0?'en retard de '+(-r)+' j':r===0?"à faire aujourd'hui":'dans '+r+' j';
+    if(dv!=null)txt+=' · débit '+Math.round(dv)+' m³/h'+(db?(db.sous?' SOUS le mini ('+db.m+')':db.bas?' proche du mini ('+db.m+')':''):'');
+    if(db&&db.bas&&r>7)txt+=' → avancée à la semaine prochaine';
+    return {nom:f.nom,r:db&&db.bas?Math.min(r,0):r,txt,ech,der:d}})}
 
 const TACHES_LOCALES=[];
 /* ---------- application ---------- */
@@ -870,9 +892,15 @@ function ajouter(coll,obj){const id=uid();S[coll].push({id,...obj});inval();rend
 function supprimer(coll,id){S[coll]=S[coll].filter(x=>x.id!==id);inval();render();if(db)ecrire(db.doc(coll+'/'+id).delete())}
 
 /* ---------- Réglages ---------- */
+function renderDiatoReg(){
+  const C=S.config.diato||{},F=[['sportif','Bassin sportif'],['ludique','Bassin ludique'],['patau','Pataugeoire']];
+  $('cDia').innerHTML='<table class="tt"><tr><th>Filtre</th><th>Débit actuel</th><th>Débit mini (m³/h)</th></tr>'+F.map(([k,n])=>{const d=debitActuel(S,k);
+    return '<tr><td class="name">'+n+'</td><td>'+(d==null?'—':Math.round(d*10)/10+' m³/h')+'</td><td><input type="number" id="cDm_'+k+'" min="0" step="1" style="width:90px" value="'+esc((C[k]||{}).min||'')+'" aria-label="Débit mini '+n+'"></td></tr>'}).join('')+'</table>';
+  $('cDmarge').value=C.marge==null?10:C.marge}
 function renderReglages(force){
   $('dlT').innerHTML=[...new Set(S.taches.map(t=>t.nom).filter(Boolean))].sort().map(n=>'<option value="'+esc(n)+'">').join('');
   if(!force&&$('v-reglages').contains(document.activeElement))return;
+  renderDiatoReg();
   const c=S.config;$('cStart').value=c.start;$('cCycle').value=c.cycle||c.start;
   $('cAg').innerHTML='<table class="tt"><tr><th>Agent</th><th>Ligne en semaine 1</th><th>Part du travail</th><th>Ne fait pas (séparer par des virgules)</th></tr>'+c.agents.map((a,i)=>'<tr><td><input type="text" id="cN'+i+'" value="'+esc(a.nom)+'" aria-label="Nom" style="width:130px"></td><td><select id="cL'+i+'" aria-label="Ligne en semaine 1">'+LIGNES.map(l=>'<option value="'+l+'"'+(a.s1===l?' selected':'')+'>'+LNOM[l]+'</option>').join('')+'</select></td><td><input type="number" id="cP'+i+'" min="10" max="100" step="10" value="'+esc(a.poids==null?100:a.poids)+'" style="width:76px" aria-label="Part du travail en pour cent"> %</td><td><input type="text" id="cE'+i+'" value="'+esc(a.excl||'')+'" list="dlT" style="width:300px" aria-label="Tâches qu\'il ne fait pas"></td></tr>').join('')+'</table>';
   $('cH').innerHTML='<tr><th>Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th></tr>'+LIGNES.map(l=>{
@@ -881,7 +909,8 @@ function renderReglages(force){
 function sauverReglages(){
   const c={start:$('cStart').value||S.config.start,cycle:$('cCycle').value||$('cStart').value,
     agents:S.config.agents.map((a,i)=>({nom:$('cN'+i).value.trim(),s1:$('cL'+i).value,poids:Math.min(100,Math.max(10,+$('cP'+i).value||100)),excl:$('cE'+i).value.trim()})),
-    horaires:Object.fromEntries(LIGNES.map(l=>[l,JOURS.map((j,i)=>$('cH'+l+i).value.trim())]))};
+    horaires:Object.fromEntries(LIGNES.map(l=>[l,JOURS.map((j,i)=>$('cH'+l+i).value.trim())])),
+    diato:{marge:+$('cDmarge').value||0,...Object.fromEntries(['sportif','ludique','patau'].map(k=>[k,{min:+$('cDm_'+k).value||0}]))}};
   if(wd(c.start)!==0){toast('La semaine 1 doit commencer un lundi');return}
   const bad=LIGNES.flatMap(l=>c.horaires[l].filter(v=>v&&!segsOf(v)));if(bad.length){toast('Horaire illisible : '+bad[0]);return}
   S.config=c;inval();render(true);if(db)ecrire(db.doc('config/main').set(c));toast('Réglages enregistrés')}
