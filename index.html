@@ -461,6 +461,12 @@ function journeesAgent(S,a,lun){
     if(c.k==='l4'){const D=travail(c.segs),fin2=Math.max(mini+60,Math.min(mini+Math.min(D,JMAX),FIN_DECALE));c.segs=[[mini,fin2]];c.court=true;c.note='petite journée : 11 h de repos'}
     else if(p.k==='l4'){const dl=deb-(fin+REPOS-1440);const ns=p.segs.map(x=>[x[0],x[1]+dl]);if(ns[ns.length-1][1]>ns[ns.length-1][0]){p.segs=ns;p.note='écourté : 11 h de repos'}else c.alerte=a.nom+' : moins de 11 h de repos'}
     else c.alerte=a.nom+' : moins de 11 h de repos avant le '+JOURS[wd(c.d)].toLowerCase()}
+  // 2b) remplacement en journée coupée avec moins de 2 h l'après-midi : journée continue, fin à 14h maxi, sans laisser de trou
+  J.forEach(j=>{if(j.k!=='rempl'||!j.segs||j.segs.length<2)return;const g=j.segs,last=g[g.length-1];
+    if(last[1]-last[0]>=120||g[0][0]>=12*60)return;
+    const s0=g[0][0],e0=last[1],T=travail(g),cv=couverture(S,a,j.d);
+    let fin=Math.min(s0+Math.min(T,JMAX),FIN_DECALE),t=e0;while(t>fin&&cv[t-1])t--;fin=Math.min(Math.max(fin,t),FIN_DECALE);
+    if(fin<=s0)return;j.segs=[[s0,fin]];j.court=true;j.note='journée continue'});
   // 3) semaine de remplacement à 5 jours ou plus : 7 h par jour maxi
   //    journée qui finit tard (fermeture) : on rogne le début ; sinon on rogne la fin
   for(let w=0;w<5;w++){const S7=J.slice(w*7,w*7+7);
