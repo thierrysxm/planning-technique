@@ -267,6 +267,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 </style>
 <section id="v-taches" hidden>
 <h2>Tâches habituelles</h2>
+<p class="note">Priorité haute : la tâche est placée avant les autres (au plus tôt dans son créneau). « Si au moins » : la tâche n'est prévue que si ce nombre de personnes est présent à l'heure « au plus tôt ». Nb « Tous » : tous les présents à cette heure.</p>
 <p class="note">Coche les jours. La tâche est placée chez un agent présent, entre « au plus tôt » et « au plus tard » (pour une heure fixe, mets un créneau égal à la durée). Les jours modifiés à la main ne changent pas : clique sur Recalculer dans la vue Jour.</p>
 <div class="bar"><button class="main" id="addT">+ Nouvelle tâche</button></div>
 <div class="scroll"><table class="tt" id="tt"></table></div>
@@ -427,7 +428,7 @@ function besoinsJour(S,s,plan){
   const progs=S.prog.filter(p=>p.date===s);
   const rempl=new Set();progs.forEach(p=>String(p.remplace||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(x=>rempl.add(x)));
   const taches=S.taches.filter(t=>t.nom&&t.jours&&t.jours[w]&&freqOk(t,cyc,dom)&&!rempl.has(t.nom)&&!rempl.has(t.id))
-    .map(t=>({id:t.id,nom:t.nom,duree:+t.duree||30,qui:t.qui||'Indifférent',nb:+t.nb||1,tot:hm(t.tot)??0,tard:hm(t.tard)??1440,div:!!t.div}));
+    .map(t=>({id:t.id,nom:t.nom,duree:+t.duree||30,qui:t.qui||'Indifférent',nb:t.nb==='tous'?'tous':(+t.nb||1),tot:hm(t.tot)??0,tard:hm(t.tard)??1440,div:!!t.div,prio:+t.prio||2,min:+t.min||0}));
   const dj=diatoJour(S,s,plan);
   if(dj){for(let i=taches.length-1;i>=0;i--)if(estDiato(taches[i].nom))taches.splice(i,1);dj.forEach(t=>taches.push(t))}
   const fixes=[],nonFixes=[];
@@ -443,18 +444,22 @@ function repartir(plan,b){
   const ag=plan.agents.filter(a=>!a.absent&&a.seg).map(a=>({nom:a.nom,seg:a.seg,segs:a.segs||[a.seg],busy:[],charge:0,type:a.ligne==='E'?'Entretien':'Tech',poids:Math.max(0.1,(a.poids==null?100:+a.poids)/100),excl:a.excl||''}));
   const items=[],unplaced=b.nonFixes.slice();
   b.fixes.forEach(f=>{const a=ag.find(x=>x.nom===f.agent);if(a){a.busy.push([f.s,f.e]);a.charge+=f.e-f.s}items.push({...f,prog:!f.type})});
-  const ordre=b.taches.slice().sort((x,y)=>((x.tard-x.tot-x.duree)-(y.tard-y.tot-y.duree))||(y.nb-x.nb)||(y.duree-x.duree));
+  const nbN=t=>t.nb==='tous'?9:t.nb;
+  const ordre=b.taches.slice().sort((x,y)=>((x.prio||2)-(y.prio||2))||((x.tard-x.tot-x.duree)-(y.tard-y.tot-y.duree))||(nbN(y)-nbN(x))||(y.duree-x.duree));
   const libre=(a,s,e)=>a.segs.some(g=>s>=g[0]&&e<=g[1])&&!a.busy.some(k=>s<k[1]&&e>k[0]);
   const comb=(l,k)=>k===0?[[]]:l.flatMap((x,i)=>comb(l.slice(i+1),k-1).map(c=>[x,...c]));
   ordre.forEach(t=>{
-    const cand=ag.filter(a=>(t.qui==='Indifférent'||a.type===t.qui)&&!exclu(a,t.nom));
+    let cand=ag.filter(a=>(t.qui==='Indifférent'||a.type===t.qui)&&!exclu(a,t.nom));
+    const couvre=a=>a.segs.some(g=>g[0]<=t.tot&&g[1]>=Math.min(t.tard,t.tot+t.duree));
+    if(t.min&&cand.filter(couvre).length<t.min)return;            // condition « si au moins X » non remplie : tâche ignorée ce jour
+    let nbT=t.nb;if(nbT==='tous'){cand=cand.filter(couvre);nbT=cand.length;if(!nbT)return}
     const essai=(nb,du)=>{let best=null;if(cand.length<nb)return null;
       comb(cand,nb).forEach(g=>{for(let s=t.tot;s+du<=t.tard;s+=5){if(g.every(a=>libre(a,s,s+du))){
         const c=g.reduce((x,a)=>x+(a.charge+du)/a.poids,0);if(!best||c<best.c-0.01||(Math.abs(c-best.c)<0.01&&s<best.s))best={g,s,c,du};break}}});return best};
     let best=null,moitie=false;
-    if(t.div&&t.nb===1){best=essai(2,Math.max(5,Math.round(t.duree/10)*5));moitie=!!best}
-    if(!best)best=essai(t.nb,t.duree);
-    if(!best){unplaced.push({nom:t.nom,tid:t.id,duree:t.duree,raison:cand.length<t.nb?'personne de disponible ('+t.qui+')':'pas de créneau libre entre '+fmt(t.tot)+' et '+fmt(t.tard)});return}
+    if(t.div&&nbT===1){best=essai(2,Math.max(5,Math.round(t.duree/10)*5));moitie=!!best}
+    if(!best)best=essai(nbT,t.duree);
+    if(!best){unplaced.push({nom:t.nom,tid:t.id,duree:t.duree,raison:cand.length<nbT?'personne de disponible ('+t.qui+')':'pas de créneau libre entre '+fmt(t.tot)+' et '+fmt(t.tard)});return}
     best.g.forEach(a=>{a.busy.push([best.s,best.s+best.du]);a.charge+=best.du;items.push({agent:a.nom,s:best.s,e:best.s+best.du,nom:t.nom+(moitie?' (moitié)':''),tid:t.id,...(t.fait?{fait:true}:{})})})});
   items.sort((x,y)=>x.s-y.s);
   items.forEach((x,i)=>x.id='a'+i);unplaced.forEach((x,i)=>x.id='u'+i);
@@ -787,7 +792,7 @@ function genererType(){
   for(let j=0;j<7;j++){
     const p={agents:LIGNES.map(l=>({nom:l,ligne:l,seg:posteJ(cfg,l,j),segs:postesJ(cfg,l,j),absent:false}))};
     const ts=S.taches.filter(t=>t.nom&&t.jours&&t.jours[j]&&(!t.freq||t.freq==='Chaque semaine'||t.freq==='Semaines du cycle'));
-    const r=repartir(p,{taches:ts.map(t=>({id:t.id,nom:t.nom,duree:+t.duree||30,qui:t.qui||'Indifférent',nb:+t.nb||1,tot:hm(t.tot)??0,tard:hm(t.tard)??1440,div:!!t.div})),fixes:[],nonFixes:[]});
+    const r=repartir(p,{taches:ts.map(t=>({id:t.id,nom:t.nom,duree:+t.duree||30,qui:t.qui||'Indifférent',nb:t.nb==='tous'?'tous':(+t.nb||1),tot:hm(t.tot)??0,tard:hm(t.tard)??1440,div:!!t.div,prio:+t.prio||2,min:+t.min||0})),fixes:[],nonFixes:[]});
     T[j]=r.items.map(i=>{const t=tache(i.tid)||{};return {id:uid(),l:i.agent,s:i.s,e:i.e,nom:i.nom,tid:i.tid||'',sem:t.freq==='Semaines du cycle'?String(t.sem||''):''}});
     r.unplaced.forEach(u=>toast(JOURS[j]+' : '+u.nom+' non placée'))}
   for(let j=0;j<7;j++)undo.push({k:'type'+j,avant:clone(S.type[j]||[])});
@@ -995,7 +1000,9 @@ function rowT(t){
     JOURS.map((j,i)=>'<td><input type="checkbox" data-f="j'+i+'"'+(t.jours&&t.jours[i]?' checked':'')+' aria-label="'+j+'"></td>').join('')+
     '<td><input type="number" class="s" data-f="duree" min="5" step="5" value="'+esc(t.duree)+'" aria-label="Durée"></td>'+
     '<td><select data-f="qui" aria-label="Qui">'+opt(QUI,t.qui)+'</select></td>'+
-    '<td><select data-f="nb" aria-label="Nombre">'+opt(['1','2','3'],String(t.nb||1))+'</select></td>'+
+    '<td><select data-f="nb" aria-label="Nombre">'+['1','2','3','tous'].map(x=>'<option value="'+x+'"'+(String(t.nb||1)===x?' selected':'')+'>'+(x==='tous'?'Tous':x)+'</option>').join('')+'</select></td>'+
+    '<td><select data-f="prio" aria-label="Priorité">'+[['1','Haute'],['2','Normale'],['3','Basse']].map(([v,l])=>'<option value="'+v+'"'+(String(t.prio||2)===v?' selected':'')+'>'+l+'</option>').join('')+'</select></td>'+
+    '<td><input type="number" class="s" data-f="min" min="0" max="5" value="'+esc(t.min||'')+'" aria-label="Si au moins"></td>'+
     '<td><input type="time" class="t" data-f="tot" value="'+pad(t.tot)+'" aria-label="Au plus tôt"></td>'+
     '<td><input type="time" class="t" data-f="tard" value="'+pad(t.tard)+'" aria-label="Au plus tard"></td>'+
     '<td><input type="checkbox" data-f="div"'+(t.div?' checked':'')+' aria-label="À deux si possible"></td>'+
@@ -1004,7 +1011,7 @@ function rowT(t){
     '<td><button class="del" data-del>✕</button></td></tr>'}
 function renderTaches(force){
   const tb=$('tt');if(!force&&tb.contains(document.activeElement))return;
-  tb.innerHTML='<tr><th>Tâche</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Durée (min)</th><th>Qui</th><th>Nb</th><th>Au plus tôt</th><th>Au plus tard</th><th>À 2 (moitié chacun)</th><th>Fréquence</th><th>Semaines</th><th></th></tr>'+
+  tb.innerHTML='<tr><th>Tâche</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Durée (min)</th><th>Qui</th><th>Nb</th><th>Priorité</th><th>Si au moins (pers.)</th><th>Au plus tôt</th><th>Au plus tard</th><th>À 2 (moitié chacun)</th><th>Fréquence</th><th>Semaines</th><th></th></tr>'+
     (S.taches.length?S.taches.map(rowT).join(''):'<tr><td colspan="17" class="note">Aucune tâche pour l\'instant</td></tr>')}
 function sauverT(t){const i=S.taches.findIndex(x=>x.id===t.id);if(i<0)S.taches.push(t);else S.taches[i]=t;inval();
   if(db){const {id,...b}=t;ecrire(db.doc('taches/'+id).set(b))}}
@@ -1115,7 +1122,9 @@ $('tt').addEventListener('change',e=>{
   const f=e.target.dataset.f;if(!f)return;
   if(f==='div')t.div=e.target.checked;
   else if(f[0]==='j'&&f.length===2){t.jours=t.jours||[false,false,false,false,false,false,false];t.jours[+f[1]]=e.target.checked}
-  else if(f==='duree'||f==='nb')t[f]=Math.max(1,parseInt(e.target.value,10)||0);
+  else if(f==='nb')t.nb=e.target.value==='tous'?'tous':Math.max(1,parseInt(e.target.value,10)||1);
+  else if(f==='prio'||f==='min')t[f]=Math.max(0,parseInt(e.target.value,10)||0);
+  else if(f==='duree')t[f]=Math.max(1,parseInt(e.target.value,10)||0);
   else if(f==='tot'||f==='tard'){const m=hm(e.target.value);t[f]=m==null?'':fmt(m).replace('h',':')}
   else t[f]=e.target.value;
   sauverT(t)});
