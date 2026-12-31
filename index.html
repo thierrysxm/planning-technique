@@ -468,7 +468,9 @@ function journeesAgent(S,a,lun){
     if(apm>=120||g[0][0]>=12*60)return;
     const s0=g[0][0],e0=last[1],cv=couverture(S,a,j.d);
     let fin=Math.min(s0+Math.min(T,JMAX),FIN_DECALE),t=e0;while(t>fin&&cv[t-1])t--;fin=Math.min(Math.max(fin,t),FIN_DECALE);
-    if(fin<=s0)return;j.segs=[[s0,fin]];j.court=true;j.note='journée continue'});
+    if(fin<=s0)return;
+    let deb=s0;if(sem5(i)&&fin-s0>JMAX){deb=fin-JMAX;let t=s0;while(t<deb&&cv[t])t++;deb=t}   // début retardé (7 h) si quelqu'un d'autre ouvre
+    j.segs=[[deb,fin]];j.court=true;j.note='journée continue'});
   // 3) semaine de remplacement à 5 jours ou plus : 7 h par jour maxi
   //    journée qui finit tard (fermeture) : on rogne le début ; sinon on rogne la fin
   for(let w=0;w<5;w++){const S7=J.slice(w*7,w*7+7);

@@ -1,1 +1,1 @@
-{"version":"2026-12-31.31","fichiers":["index.html","api.php"],"notes":"Remplacement : journée continue quand il reste moins de 2 h l après-midi une fois ramenée à 7 h ; le suivant arrive plus tôt pour faire le relais (30 min maxi)."}
+{"version":"2026-12-31.32","fichiers":["index.html","api.php"],"notes":"Remplacement : journée continue de 7 h (début retardé quand un autre agent assure l ouverture)."}
