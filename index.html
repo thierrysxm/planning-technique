@@ -1241,6 +1241,7 @@ async function connecterServeur(){
   if(!e.role){etat('');montrerLogin();return}
   ROLE=e.role;S.moi=e.agent||'';document.body.dataset.role=ROLE;$('login').hidden=true;$('quitter').hidden=false;
   if(ROLE==='agent'&&!location.hash){V.view='moi';location.hash='moi'}
+  if(S.moi){const h=document.querySelector('header h1'),sp=document.createElement('span');sp.textContent=' – '+S.moi;sp.style.fontWeight='600';h.appendChild(sp);document.title='Planning – '+S.moi}
   document.body.classList.toggle('ro',ROLE!=='modif');
   etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
