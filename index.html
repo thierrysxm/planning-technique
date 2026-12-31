@@ -213,6 +213,7 @@ body[data-role=agent] .noag{display:none!important}
 #cal .ch{font-weight:700;text-align:center;font-size:13px}
 #cal .cd{min-height:74px;border-radius:8px;padding:4px 6px;font-size:13px;line-height:1.3;background:var(--abs)}
 #cal .cd b{display:block}#cal .cd small{display:block;color:var(--mute)}
+#cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 .semh{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px;margin:6px 0 16px}
 .semh span{border-radius:6px;padding:4px 6px;font-size:13px;background:var(--matin)}
@@ -322,6 +323,8 @@ dialog{border:none;border-radius:12px;padding:18px;background:var(--card);color:
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog label{display:block;margin:8px 0;font-size:14px}
 dialog label input,dialog label select{display:block;width:100%;margin-top:3px}
+dialog label input[type=radio],dialog label input[type=checkbox]{display:inline-block;width:20px;height:20px;min-height:0;margin:0 8px 0 0;vertical-align:middle}
+#cdH label input{display:inline-block;width:auto}
 dialog .bar{margin-top:14px}
 </style>
 <dialog id="dlg">
@@ -343,6 +346,16 @@ dialog .bar{margin-top:14px}
 <button id="pX">Fermer</button>
 </div>
 <p id="pLien" class="note"></p>
+</dialog>
+<dialog id="calDlg">
+<h3 id="cdTitre" style="margin:0 0 4px"></h3>
+<p id="cdPrevu" class="note" style="margin:0 0 10px"></p>
+<label style="display:block;margin:6px 0"><input type="radio" name="cdType" value="horaire" checked> Je change mon horaire</label>
+<div id="cdH" class="bar" style="margin:4px 0 8px 24px"><label>Arrivée <input type="time" id="cdDeb"></label><label>Départ <input type="time" id="cdFin"></label></div>
+<label style="display:block;margin:6px 0"><input type="radio" name="cdType" value="conge"> Je serai absent ce jour</label>
+<label style="display:block;margin:10px 0">Motif <input type="text" id="cdMot" maxlength="200" placeholder="RDV médical, congé, retard…" style="width:100%"></label>
+<div class="bar"><button class="main" id="cdOk">Envoyer la demande</button><button id="cdX">Fermer</button></div>
+<p class="note" style="margin:6px 0 0">La demande est envoyée au responsable, qui la valide ou la refuse.</p>
 </dialog>
 <div id="toast" role="status"></div>
 <script>
@@ -734,7 +747,9 @@ function renderCal(nom){
     if(!a||s<debutDecompte()){c='x';t=''}
     else if(a.absent){c='x';t=a.motif}
     else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=horTxt(a.segs||[a.seg]).replace(/ \/ /g,'<br>')+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
-    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+'"><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+'</div>';
+    const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
+    const clic=dans&&s>=debutDecompte()&&typeof api==='function';
+    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳ demande en attente</em>':'')+'</div>';
     if(wd(s)===6&&addD(s,1).slice(0,7)>V.cM)break}
   $('cal').innerHTML=h;$('calTot').textContent='Total du mois : '+dur(tot)}
 
@@ -1295,6 +1310,23 @@ $('moiF').addEventListener('submit',async e=>{e.preventDefault();const du=$('moi
   try{await api('demande',corps);$('moiMot').value='';$('moiDu').value='';$('moiAu').value='';$('moiDeb').value='';$('moiFin').value='';toast('Demande envoyée');await db.charger(true)}catch(x){toast('Envoi impossible ('+x.code+')')}});
 $('moiDem').addEventListener('click',e=>{const b=e.target.closest('.mz');if(!b)return;const id=b.closest('tr').dataset.id;
   confirmer(b,async()=>{try{await api('demande_suppr',{id});toast('Demande annulée');await db.charger(true)}catch(x){toast(x.code)}},'Annuler')});
+
+/* clic sur un jour du calendrier (agent) : demande de changement d'horaire ou d'absence */
+let CD=null;
+function ouvrirJourAgent(d){
+  const a=plan(d).agents.find(x=>x.nom===S.moi);CD=d;
+  $('cdTitre').textContent=titreJour(d).replace(/^./,c=>c.toUpperCase());
+  $('cdPrevu').textContent=a&&a.absent?'Prévu : absent ('+a.motif+')':a&&a.seg?'Prévu : '+horTxt(a.segs||[a.seg]):'Prévu : repos';
+  $('cdDeb').value=a&&a.seg?tm(a.seg[0]):'';$('cdFin').value=a&&a.seg?tm(a.seg[1]):'';$('cdMot').value='';
+  document.querySelector('input[name=cdType][value=horaire]').checked=true;$('cdH').hidden=false;
+  $('calDlg').showModal()}
+$('cal').addEventListener('click',e=>{const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)});
+$('cal').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)}});
+document.querySelectorAll('input[name=cdType]').forEach(r=>r.onchange=()=>{$('cdH').hidden=document.querySelector('input[name=cdType]:checked').value!=='horaire'});
+$('cdX').onclick=()=>$('calDlg').close();
+$('cdOk').onclick=async()=>{const type=document.querySelector('input[name=cdType]:checked').value,corps={type,du:CD,au:CD,motif:$('cdMot').value.trim()};
+  if(type==='horaire'){corps.debut=$('cdDeb').value;corps.fin=$('cdFin').value;if(!corps.debut||!corps.fin||corps.fin<=corps.debut){toast('Indique l\'heure d\'arrivée et de départ');return}}
+  try{await api('demande',corps);$('calDlg').close();toast('Demande envoyée au responsable');await db.charger(true)}catch(x){toast('Envoi impossible ('+x.code+')')}};
 
 }
 </script>
