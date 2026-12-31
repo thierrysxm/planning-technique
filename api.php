@@ -138,7 +138,13 @@ switch ($action) {
         if (!$ok($du) || !$ok($au) || $au < $du) sortie(['erreur' => 'dates invalides'], 400);
         $id = 'd' . date('YmdHis') . bin2hex(random_bytes(3));
         $doc = ['agent' => $moi, 'du' => $du, 'au' => $au, 'motif' => mb_substr((string)($corps['motif'] ?? ''), 0, 200),
-                'statut' => 'attente', 'cree' => date('Y-m-d H:i')];
+                'statut' => 'attente', 'cree' => date('Y-m-d H:i'), 'type' => 'conge'];
+        if (($corps['type'] ?? '') === 'horaire') {
+            $h = fn($x) => (bool)preg_match('/^\d{1,2}:\d{2}$/', (string)$x);
+            $deb = (string)($corps['debut'] ?? ''); $fin = (string)($corps['fin'] ?? '');
+            if (!$h($deb) || !$h($fin) || strcmp(str_pad($fin, 5, '0', STR_PAD_LEFT), str_pad($deb, 5, '0', STR_PAD_LEFT)) <= 0) sortie(['erreur' => 'horaire invalide'], 400);
+            $doc['type'] = 'horaire'; $doc['debut'] = $deb; $doc['fin'] = $fin;
+        }
         $pdo->prepare('INSERT INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')->execute(['demandes', $id, json_encode($doc, JSON_UNESCAPED_UNICODE)]);
         sortie(['ok' => true, 'id' => $id]);
 
