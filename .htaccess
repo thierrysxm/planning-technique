@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "(\.(ancien|nouveau|importe)|LISEZMOI\.txt|version\.txt)$">
+  Require all denied
+</FilesMatch>

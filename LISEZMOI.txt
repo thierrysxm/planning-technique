@@ -1,0 +1,53 @@
+PLANNING DU SERVICE TECHNIQUE - INSTALLATION SUR TON HÉBERGEMENT
+=================================================================
+
+Contenu du dossier
+  index.html              la page du planning
+  api.php                 enregistre les données dans la base MySQL
+  config.exemple.php      réglages à remplir (puis à renommer en config.php)
+  donnees_initiales.php   tes données actuelles, importées toutes seules à la 1re connexion
+  .htaccess               empêche de lister le dossier (fichier caché, à garder)
+
+1. Envoyer les fichiers
+   - Dans N0C : Domaines > créer le sous-domaine (ex. planning.go-van-pyrenees.fr),
+     activer le SSL (Let's Encrypt), PHP 8.1 ou plus.
+   - Fichiers > Gestionnaire de fichiers : ouvrir le dossier du sous-domaine
+     et y déposer TOUT le contenu du dossier « planning » (y compris .htaccess).
+
+2. Remplir les réglages
+   - Renommer config.exemple.php en config.php.
+   - Le modifier :
+       db_mot_de_passe  : le mot de passe de l'utilisateur qdksgnvk_thierry
+       mdp_modification : ton mot de passe (pour modifier le planning)
+       mdp_lecture      : le mot de passe des agents (consultation seule),
+                          ou '' pour désactiver l'accès en lecture.
+   - Vérifier db_nom (qdksgnvk_planning) et db_utilisateur (qdksgnvk_thierry).
+
+3. Première connexion
+   - Ouvrir https://planning.go-van-pyrenees.fr (ou ton adresse) et entrer
+     ton mot de passe de modification.
+   - La table est créée et tes données sont importées toutes seules.
+     Le fichier donnees_initiales.php est ensuite renommé en
+     donnees_initiales.php.importe : tu peux le supprimer.
+
+4. Au quotidien
+   - Les agents se connectent avec le mot de passe de lecture : ils voient tout,
+     sans pouvoir modifier.
+   - La page se met à jour toute seule toutes les 20 secondes.
+   - Sur tablette ou téléphone : menu du navigateur > « Ajouter à l'écran d'accueil ».
+
+5. Sauvegarde
+   - Une fois connecté, ouvrir https://ton-adresse/api.php?a=sauvegarde
+     télécharge toutes les données (fichier .json).
+   - Les sauvegardes automatiques de PlanetHoster (N0C > Sauvegarde) couvrent aussi la base.
+
+6. Mises à jour
+   - Dans config.php, la ligne 'maj_depot' indique le dépôt GitHub des mises à jour
+     (ex. 'ton-compte/planning-technique').
+   - Onglet Réglages (connecté avec le mot de passe de modification), en bas :
+     « Mise à jour du planning » > Vérifier > Mettre à jour.
+   - Seuls index.html et api.php sont remplacés ; tes données et config.php ne bougent pas.
+     L'ancienne version est gardée (index.html.ancien, api.php.ancien).
+
+En cas de souci : « base de données injoignable » = vérifier config.php
+(nom de la base, utilisateur, mot de passe). Page blanche ou erreur = envoyer une capture.
