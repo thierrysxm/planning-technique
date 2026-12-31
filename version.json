@@ -1,1 +1,1 @@
-{"version":"2026-12-31.27","fichiers":["index.html","api.php"],"notes":"Remplacement : 7 h par jour maxi sur une semaine de 5 jours (début rogné si fermeture, fin rognée sinon) ; journée décalée pour repos terminée à 14 h."}
+{"version":"2026-12-31.28","fichiers":["index.html","api.php"],"notes":"Remplacement : la réduction à 7 h ne laisse jamais de trou (début avancé ou fin prolongée pour faire le lien)."}
