@@ -31,7 +31,10 @@ input,select{min-height:40px;padding:4px 8px;border:1px solid var(--line);border
 #lErr{color:var(--bad);min-height:1.5em;margin:0}
 .ro #pal,.ro .del,.ro #addT,.ro #aAdd,.ro #pAdd,.ro #cSave,.ro #tGen,.ro #tVide,.ro #recalc,.ro #ajout,.ro #undo,.ro #hUndo,.ro #tUndo,.ro .aim,.ro #palNew{display:none!important}
 .ro #tt input,.ro #tt select,.ro #v-reglages input,.ro #v-reglages select{pointer-events:none}
-#quitter{position:absolute;top:12px;right:12px;min-height:36px;background:transparent;color:#d6e9f2;border-color:#3d6f8c}
+#hdrBtns{position:absolute;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#hdrBtns button{min-height:36px;background:transparent;color:#d6e9f2;border-color:#3d6f8c;font-size:14px}
+#hdrBtns button.new{background:#ffd23f;color:#10222c;border-color:#ffd23f;font-weight:700}
+@media(max-width:600px){#hdrBtns{position:static;margin-bottom:8px;justify-content:flex-start}}
 header{position:relative}
 </style>
 <div id="login" hidden><form id="lForm">
@@ -62,7 +65,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .pill.man{background:var(--prog)}
 </style>
 <header>
-<button id="quitter" hidden>Se déconnecter</button>
+<div id="hdrBtns"><button id="majBtn" hidden>Mise à jour</button><button id="quitter" hidden>Se déconnecter</button></div>
 <h1>Planning du service technique</h1>
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <nav id="nav">
@@ -1126,24 +1129,23 @@ $('lForm').addEventListener('submit',async e=>{e.preventDefault();$('lErr').text
   try{await api('login',{mdp:$('lMdp').value});$('lMdp').value='';location.reload()}catch(x){$('lErr').textContent=x.code==='mot de passe'?'Mot de passe incorrect.':'Connexion impossible ('+x.code+').'}});
 $('quitter').onclick=async()=>{try{await api('logout',{})}catch(e){}location.reload()};
 
-/* mise à jour depuis GitHub (réservée à la modification) */
+/* mise à jour depuis GitHub (bouton en haut à droite, réservé à la modification) */
 (function(){
-  const box=document.createElement('div');box.id='majBox';box.hidden=true;
-  box.innerHTML='<h3>Mise à jour du planning</h3><p class="note" id="majTxt">Vérification…</p><div class="bar"><button id="majVerif">Vérifier</button><button class="main" id="majGo" hidden>Mettre à jour</button></div>';
-  $('v-reglages').appendChild(box);
+  const b=$('majBtn');let dispo=false;
   async function verif(){
-    $('majTxt').textContent='Vérification…';$('majGo').hidden=true;
+    b.textContent='Vérification…';
     try{const r=await api('verif');
-      if(r.erreur){$('majTxt').textContent='Version installée : '+r.locale+'. '+r.erreur+'.';return}
-      if(r.enligne===r.locale){$('majTxt').textContent='Le planning est à jour (version '+r.locale+').';return}
-      $('majTxt').textContent='Nouvelle version disponible : '+r.enligne+' (installée : '+r.locale+'). '+(r.notes||'');$('majGo').hidden=false}
-    catch(e){$('majTxt').textContent='Vérification impossible ('+(e.code||'erreur')+').'}}
-  $('majVerif').onclick=verif;
-  $('majGo').onclick=async()=>{$('majGo').disabled=true;$('majTxt').textContent='Mise à jour en cours…';
-    try{const r=await api('maj',{});$('majTxt').textContent='Mise à jour faite (version '+r.version+'). Rechargement…';setTimeout(()=>location.reload(true),1200)}
-    catch(e){$('majTxt').textContent='Échec de la mise à jour ('+(e.code||'erreur')+'). Rien n\'a été cassé : l\'ancienne version reste en place.';$('majGo').disabled=false}};
-  addEventListener('hashchange',()=>{if(location.hash==='#reglages'&&ROLE==='modif'){box.hidden=false;verif()}});
-  const t=setInterval(()=>{if(ROLE){clearInterval(t);if(ROLE==='modif'){box.hidden=false;if(location.hash==='#reglages')verif()}}},500);
+      if(r.erreur){b.textContent='Mise à jour : non réglée';b.title=r.erreur;dispo=false;b.classList.remove('new');return}
+      dispo=r.enligne!==r.locale;b.classList.toggle('new',dispo);
+      b.textContent=dispo?'⬆ Mettre à jour':'À jour';b.title=dispo?('Nouvelle version '+r.enligne+' (installée : '+r.locale+'). '+(r.notes||'')):('Version '+r.locale+' — cliquer pour vérifier')}
+    catch(e){b.textContent='Mise à jour';b.title='Vérification impossible'}}
+  b.onclick=async()=>{
+    if(!dispo){verif();return}
+    if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer la mise à jour ?';setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent='⬆ Mettre à jour'}},4000);return}
+    delete b.dataset.ok;b.disabled=true;b.textContent='Mise à jour…';
+    try{const r=await api('maj',{});toast('Planning mis à jour (version '+r.version+')');setTimeout(()=>location.reload(),1000)}
+    catch(e){b.disabled=false;b.textContent='⬆ Mettre à jour';toast('Échec de la mise à jour ('+(e.code||'erreur')+') : l\'ancienne version reste en place')}};
+  const t=setInterval(()=>{if(ROLE){clearInterval(t);if(ROLE==='modif'){b.hidden=false;verif();setInterval(verif,3600000)}}},500);
 })();
 
 }
