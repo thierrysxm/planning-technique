@@ -209,10 +209,12 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 body[data-role=modif] .adm,body[data-role=agent] .ag{display:revert!important}
 body[data-role=agent] .noag{display:none!important}
 .hr td,.hr th{padding:5px 8px}.hr tr.tot td{border-top:3px solid var(--ink);font-weight:700}
-#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:16px}
+#cal{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));gap:4px;margin-bottom:16px}
 #cal .ch{font-weight:700;text-align:center;font-size:13px}
 #cal .cd{min-height:74px;border-radius:8px;padding:4px 6px;font-size:13px;line-height:1.3;background:var(--abs)}
 #cal .cd b{display:block}#cal .cd small{display:block;color:var(--mute)}
+#cal .cw{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--deep);background:var(--aqua);border-radius:8px}
+.sn{display:inline-block;background:var(--deep);color:#fff;border-radius:6px;padding:1px 7px;margin-right:6px}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 .semh{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px;margin:6px 0 16px}
@@ -583,7 +585,7 @@ function grille(el,cols,items,opt){
 function renderJour(){
   const s=V.date,p=plan(s),D=jourData(s);
   $('date').value=s;$('jourTitre').textContent=titreJour(s);
-  $('cycle').textContent='Semaine '+cycleSem(S.config,s)+' du cycle';
+  $('cycle').textContent='S'+String(numSem(s)).padStart(2,'0')+' · semaine '+cycleSem(S.config,s)+' du cycle';
   const m=$('mode');m.textContent=D.manuel?'Modifié à la main':(typeActif(S)?'Semaine type':'Répartition automatique');m.className='pill'+(D.manuel?' man':'');
   $('undo').disabled=!undo.some(u=>u.k===s);
   const ag=p.agents.filter(a=>a.seg).sort((a,b)=>ordreL(a)-ordreL(b));
@@ -615,7 +617,7 @@ function texteJour(){
 function renderHebdo(){
   if(!V.h0)V.h0=lundi(V.date);
   const l0=V.h0,jours=[0,1,2,3,4,5,6].map(i=>addD(l0,i));
-  $('hTitre').textContent='Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear();
+  $('hTitre').textContent='S'+String(numSem(l0)).padStart(2,'0')+' – Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear();
   $('hCycle').textContent='Semaine '+cycleSem(S.config,l0)+' du cycle';
   $('hUndo').disabled=!undo.some(u=>u.k==='hebdo');
   const cols=[],items=[];let man=0;
@@ -659,7 +661,7 @@ const statut=r=>r.x.fait?'fait':r.x.rep?'rep':!r.place?'np':'afaire';
 function renderTravaux(){
   if(!V.r0)V.r0=lundi(V.date);
   const l0=V.r0,L=lignesTravaux(l0),auj=iso(new Date());
-  $('rTitre').textContent='Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear();
+  $('rTitre').textContent='S'+String(numSem(l0)).padStart(2,'0')+' – Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear();
   const n={fait:0,rep:0,np:0,afaire:0},m={fait:0,reste:0};
   L.forEach(r=>{const st=statut(r);n[st]++;const d=r.place?r.x.e-r.x.s:(+r.x.duree||0);if(st==='fait')m.fait+=d;else if(st!=='rep')m.reste+=d});
   $('rStats').innerHTML=[['Prévus',L.length,''],['Faits',n.fait,dur(m.fait)],['Restants',n.afaire+n.np,dur(m.reste)],['Reportés',n.rep,'']].map(x=>'<div><b>'+x[1]+'</b>'+x[0]+(x[2]?'<small> · '+x[2]+'</small>':'')+'</div>').join('');
@@ -741,12 +743,13 @@ function renderCal(nom){
   if(!V.cM)V.cM=(iso(new Date())<debutDecompte()?debutDecompte():iso(new Date())).slice(0,7);
   const [y,m]=V.cM.split('-').map(Number),p1=V.cM+'-01',d0=lundi(p1),auj=iso(new Date());
   $('calT').textContent=MOIS[m-1].replace(/^./,c=>c.toUpperCase())+' '+y;
-  let h=JOURS.map(j=>'<div class="ch">'+j+'</div>').join(''),tot=0;
+  let h='<div class="ch">Sem.</div>'+JOURS.map(j=>'<div class="ch">'+j+'</div>').join(''),tot=0;
   for(let s=d0;s.slice(0,7)<=V.cM||wd(s)!==0;s=addD(s,1)){
     const dans=s.slice(0,7)===V.cM,a=s>=debutDecompte()?plan(s).agents.find(x=>x.nom===nom):null;let c='r',t='Repos';
     if(!a||s<debutDecompte()){c='x';t=''}
     else if(a.absent){c='x';t=a.motif}
     else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=horTxt(a.segs||[a.seg]).replace(/ \/ /g,'<br>')+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
+    if(wd(s)===0)h+='<div class="cw">S'+String(numSem(s)).padStart(2,'0')+'</div>';
     const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
     const clic=dans&&s>=debutDecompte()&&typeof api==='function';
     h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳ demande en attente</em>':'')+'</div>';
@@ -975,7 +978,7 @@ function renderSemaine(){
   let h='';
   for(let w=0;w<4;w++){
     const l0=addD(V.w0,w*7),jours=[0,1,2,3,4,5,6].map(i=>addD(l0,i)),p0=plan(l0);
-    h+='<div class="scroll"><table class="wk"><caption>Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear()+' · semaine '+cycleSem(S.config,l0)+' du cycle</caption><tr><th class="name">Ligne</th>'+jours.map(s=>'<th><a href="#jour" data-go="'+s+'">'+JOURS[wd(s)]+' '+toD(s).getDate()+'</a></th>').join('')+'<th>Total</th></tr>';
+    h+='<div class="scroll"><table class="wk"><caption><b class="sn">S'+String(numSem(l0)).padStart(2,'0')+'</b> Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear()+' · semaine '+cycleSem(S.config,l0)+' du cycle</caption><tr><th class="name">Ligne</th>'+jours.map(s=>'<th><a href="#jour" data-go="'+s+'">'+JOURS[wd(s)]+' '+toD(s).getDate()+'</a></th>').join('')+'<th>Total</th></tr>';
     LIGNES.forEach(l=>{
       const tit=p0.agents.find(a=>a.base===l);let tot=0;
       h+='<tr><td class="name"><span style="font-size:18px">'+esc(tit?tit.nom:'—')+'</span><br><small style="color:var(--mute);font-weight:400">'+(l==='E'?'Entretien':LNOM[l])+'</small></td>'+jours.map(s=>{const c=celluleLigne(l,s);tot+=c.T||0;
@@ -1144,7 +1147,7 @@ function pageJour(doc,s){
   doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(11,61,92);
   doc.text(txt('Planning du '+titreJour(s)),10,14);
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);
-  doc.text(txt('Semaine '+cycleSem(S.config,s)+' du cycle'+(D.manuel?' · modifié à la main':'')),10,19.5);
+  doc.text(txt('S'+String(numSem(s)).padStart(2,'0')+' · semaine '+cycleSem(S.config,s)+' du cycle'+(D.manuel?' · modifié à la main':'')),10,19.5);
   const n=Math.max(ag.length,1),W=277/n;let bas=0;
   ag.forEach((a,c)=>{
     const x=10+c*W,w=W-3;
@@ -1171,7 +1174,7 @@ function pageHoraires(doc,w0){
     if(w===2)doc.addPage();
     const top=w%2?110:16,l0=addD(w0,w*7),jours=[0,1,2,3,4,5,6].map(i=>addD(l0,i)),p0=plan(l0);
     doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(11,61,92);
-    doc.text(txt('Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear()+' · semaine '+cycleSem(S.config,l0)+' du cycle'),10,top);
+    doc.text(txt('S'+String(numSem(l0)).padStart(2,'0')+' – Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear()+' · semaine '+cycleSem(S.config,l0)+' du cycle'),10,top);
     const x0=10,cw=[30,...Array(7).fill(32),23],rh=14,hy=top+3;
     let x=x0;doc.setFontSize(9);doc.setTextColor(255);
     ['Ligne',...jours.map(s=>JOURS[wd(s)]+' '+toD(s).getDate()),'Total'].forEach((t,i)=>{doc.setFillColor(11,61,92);doc.rect(x,hy,cw[i],7,'F');doc.text(txt(t),x+2,hy+4.8);x+=cw[i]});

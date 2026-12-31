@@ -1,1 +1,1 @@
-{"version":"2026-12-31.14","fichiers":["index.html","api.php"],"notes":"Mail au responsable à chaque demande d'un agent (à activer dans config.php)."}
+{"version":"2026-12-31.15","fichiers":["index.html","api.php"],"notes":"Numéros de semaine (S01, S02…) dans le calendrier et les vues."}
