@@ -1034,6 +1034,7 @@ function sauverReglages(){
 const VUES=['moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
 function render(force){
   document.documentElement.style.setProperty('--ppm',V.ppm+'px');
+  V.view=vueAutorisee(V.view);
   VUES.forEach(v=>$('v-'+v).hidden=v!==V.view);
   $('jw').hidden=!['jour','type','hebdo'].includes(V.view);
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+V.view));
@@ -1041,7 +1042,10 @@ function render(force){
   else if(V.view==='reglages')renderReglages(force);else renderListes();
   majBadge();
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
-function route(){const h=location.hash.slice(1);if(VUES.includes(h))V.view=h;render(true)}
+function vueAutorisee(v){const r=document.body.dataset.role;
+  if(r==='agent')return ['moi','jour','hebdo'].includes(v)?v:'moi';
+  if(v==='moi')return 'jour';if(v==='demandes'&&r!=='modif')return 'jour';return v}
+function route(){const h=location.hash.slice(1);if(VUES.includes(h))V.view=h;const ok=vueAutorisee(V.view);if(ok!==V.view){V.view=ok;history.replaceState(null,'','#'+ok)}render(true)}
 function aller(s){V.date=s;V.w0=null;V.h0=null;V.r0=null;if(V.view!=='jour'){V.view='jour';if(location.hash!=='#jour')location.hash='jour'}render()}
 
 /* ---------- événements ---------- */
@@ -1240,7 +1244,7 @@ async function connecterServeur(){
   let e;try{e=await api('etat')}catch(x){etat('Le serveur ne répond pas ('+(x.code||'erreur')+').');return}
   if(!e.role){etat('');montrerLogin();return}
   ROLE=e.role;S.moi=e.agent||'';document.body.dataset.role=ROLE;$('login').hidden=true;$('quitter').hidden=false;
-  if(ROLE==='agent'&&!location.hash){V.view='moi';location.hash='moi'}
+  {const v=vueAutorisee(VUES.includes(location.hash.slice(1))?location.hash.slice(1):(ROLE==='agent'?'moi':'jour'));V.view=v;history.replaceState(null,'','#'+v)}
   if(S.moi){const h=document.querySelector('header h1'),sp=document.createElement('span');sp.textContent=' – '+S.moi;sp.style.fontWeight='600';h.appendChild(sp);document.title='Planning – '+S.moi}
   document.body.classList.toggle('ro',ROLE!=='modif');
   etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
@@ -1253,7 +1257,7 @@ async function connecterServeur(){
 function telechargerServeur(nom,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 $('lForm').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';
   try{await api('login',{mdp:$('lMdp').value});$('lMdp').value='';location.reload()}catch(x){$('lErr').textContent=x.code==='mot de passe'?'Mot de passe incorrect.':'Connexion impossible ('+x.code+').'}});
-$('quitter').onclick=async()=>{try{await api('logout',{})}catch(e){}location.reload()};
+$('quitter').onclick=async()=>{try{await api('logout',{})}catch(e){}history.replaceState(null,'',location.pathname);location.reload()};
 
 /* mise à jour depuis GitHub (bouton en haut à droite, réservé à la modification) */
 (function(){
