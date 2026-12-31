@@ -15,4 +15,6 @@ return [
 
     // Mise à jour automatique : ton-compte-github/nom-du-depot (laisser '' si pas encore créé)
     'maj_depot'        => '',
+    // Chemin du fichier des relevés (application conso). Laisser '' : il est trouvé tout seul.
+    'conso_sqlite'     => '',
 ];

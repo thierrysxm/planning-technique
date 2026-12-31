@@ -73,6 +73,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <div id="etat">Chargement…</div>
 
 <style>
+#diaInfo .ko{color:var(--bad);font-weight:600}#diaInfo .wa{color:#b06a00;font-weight:600}
 #alertes{margin:0 0 10px;padding:0;list-style:none}
 #alertes li{color:var(--bad);font-weight:600;font-size:14px}
 #board,.board{display:grid;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow-x:auto;position:relative}
@@ -136,6 +137,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <button id="zm" aria-label="Réduire">−</button><button id="zp" aria-label="Agrandir">+</button>
 </div>
 <p class="note">Fais glisser une tâche vers un autre agent ou une autre heure, ou un bloc depuis la colonne Blocs. Touche une tâche pour la modifier. Contour rouge : hors poste ou chevauchement.</p>
+<p id="diaInfo" class="note" hidden style="margin:0 0 8px"></p>
 <ul id="alertes"></ul>
 <div id="board"></div>
 <div id="liste" hidden></div>
@@ -365,6 +367,8 @@ function besoinsJour(S,s,plan){
   const rempl=new Set();progs.forEach(p=>String(p.remplace||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(x=>rempl.add(x)));
   const taches=S.taches.filter(t=>t.nom&&t.jours&&t.jours[w]&&freqOk(t,cyc,dom)&&!rempl.has(t.nom)&&!rempl.has(t.id))
     .map(t=>({id:t.id,nom:t.nom,duree:+t.duree||30,qui:t.qui||'Indifférent',nb:+t.nb||1,tot:hm(t.tot)??0,tard:hm(t.tard)??1440,div:!!t.div}));
+  const dj=diatoJour(S,s,plan);
+  if(dj){for(let i=taches.length-1;i>=0;i--)if(estDiato(taches[i].nom))taches.splice(i,1);dj.forEach(t=>taches.push(t))}
   const fixes=[],nonFixes=[];
   progs.forEach(p=>{const d0=hm(p.debut)??360,d=+p.duree||60;
     String(p.qui||'').split(/[+,;]| et /).map(x=>x.trim()).filter(Boolean).forEach(q=>{
@@ -390,7 +394,7 @@ function repartir(plan,b){
     if(t.div&&t.nb===1){best=essai(2,Math.max(5,Math.round(t.duree/10)*5));moitie=!!best}
     if(!best)best=essai(t.nb,t.duree);
     if(!best){unplaced.push({nom:t.nom,tid:t.id,duree:t.duree,raison:cand.length<t.nb?'personne de disponible ('+t.qui+')':'pas de créneau libre entre '+fmt(t.tot)+' et '+fmt(t.tard)});return}
-    best.g.forEach(a=>{a.busy.push([best.s,best.s+best.du]);a.charge+=best.du;items.push({agent:a.nom,s:best.s,e:best.s+best.du,nom:t.nom+(moitie?' (moitié)':''),tid:t.id})})});
+    best.g.forEach(a=>{a.busy.push([best.s,best.s+best.du]);a.charge+=best.du;items.push({agent:a.nom,s:best.s,e:best.s+best.du,nom:t.nom+(moitie?' (moitié)':''),tid:t.id,...(t.fait?{fait:true}:{})})})});
   items.sort((x,y)=>x.s-y.s);
   items.forEach((x,i)=>x.id='a'+i);unplaced.forEach((x,i)=>x.id='u'+i);
   return {items,unplaced}}
@@ -415,15 +419,39 @@ function depuisType(S,s,p){
   const w=wd(s),cyc=cycleSem(S.config,s),b=besoinsJour(S,s,p);
   const parL={};p.agents.filter(a=>!a.absent&&a.seg).forEach(a=>parL[a.ligne]=a);
   const fixes=b.fixes.slice(),flex=[];
-  ((S.type||{})[w]||[]).filter(x=>semOk(x,cyc)&&!b.rempl.has(x.nom)&&!(x.tid&&b.rempl.has(x.tid))).forEach(x=>{
+  ((S.type||{})[w]||[]).filter(x=>!(S.diato&&estDiato(x.nom))&&semOk(x,cyc)&&!b.rempl.has(x.nom)&&!(x.tid&&b.rempl.has(x.tid))).forEach(x=>{
     const a=parL[x.l];
     const ko=!a||exclu(a,x.nom)||!(a.segs||[a.seg]).some(g=>x.s>=g[0]&&x.e<=g[1])||b.fixes.some(f=>f.agent===a.nom&&x.s<f.e&&x.e>f.s);
     if(!ko)fixes.push({agent:a.nom,s:x.s,e:x.e,nom:x.nom,tid:x.tid||'',type:true});
     else flex.push({id:x.tid||'',nom:x.nom.replace(' (moitié)',''),duree:x.e-x.s,qui:x.l==='E'?'Entretien':'Tech',nb:1,tot:Math.max(360,x.s-120),tard:1320})});
-  b.taches.forEach(t=>{const src=S.taches.find(x=>x.id===t.id);if(src&&/mois/.test(src.freq||''))flex.push(t)});
+  b.taches.forEach(t=>{const src=S.taches.find(x=>x.id===t.id);if((src&&/mois/.test(src.freq||''))||String(t.id).startsWith('DIA:'))flex.push(t)});
   return repartir(p,{taches:flex,fixes,nonFixes:b.nonFixes})}
 function typeActif(S){return Object.values(S.type||{}).some(a=>a&&a.length)}
 function journeeAuto(S,s,p){return typeActif(S)?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
+
+/* ---------- diatomée lue dans les relevés (conso) ---------- */
+const estDiato=nom=>/^\s*diatom/i.test(String(nom||''));
+function diatoJour(S,s){
+  const D=S.diato;if(!D||!D.filtres)return null;
+  const modele=S.taches.find(t=>estDiato(t.nom))||{duree:90,qui:'Tech',tot:'6:00',tard:'12:00',jours:[0,0,0,1,0,0,0]};
+  let jp=(modele.jours||[]).findIndex(Boolean);if(jp<0)jp=3;
+  const auj=iso(new Date()),pas=+D.jours||28;
+  const bacs=d=>S.prog.some(p=>/bacs/i.test(p.nom||'')&&lundi(p.date)===lundi(d));
+  const prevu=d=>{let x=addD(lundi(d),jp);if(bacs(x))x=addD(x,7);
+    if(x<auj){x=addD(lundi(auj),jp);if(x<auj)x=addD(x,7);if(bacs(x))x=addD(x,7)}return x};
+  const out=[];
+  Object.keys(D.filtres).forEach(k=>{const f=D.filtres[k],dates=(f.dates||[]).slice().sort(),last=dates[dates.length-1];
+    const base={id:'DIA:'+k,nom:'DIATOMÉE – filtre '+f.nom,duree:+modele.duree||90,qui:modele.qui||'Tech',nb:1,tot:hm(modele.tot)??360,tard:hm(modele.tard)??720};
+    if(dates.includes(s)){out.push({...base,fait:true});return}
+    if(s<auj||!last)return;
+    for(let n=1;n<40;n++){const p=prevu(addD(last,n*pas));if(p===s){out.push({...base,fait:false});break}if(p>s)break}});
+  return out}
+function diatoEtat(S){
+  const D=S.diato;if(!D||!D.filtres)return [];const auj=iso(new Date());
+  return Object.keys(D.filtres).map(k=>{const f=D.filtres[k],d=(f.dates||[]).slice().sort().pop();
+    if(!d)return {nom:f.nom,txt:'aucune enregistrée'};
+    const ech=addD(d,+D.jours||28),r=Math.round((toD(ech)-toD(auj))/864e5);
+    return {nom:f.nom,r,txt:r<0?'en retard de '+(-r)+' j':r===0?"à faire aujourd'hui":'dans '+r+' j',ech,der:d}})}
 
 const TACHES_LOCALES=[];
 /* ---------- application ---------- */
@@ -487,6 +515,8 @@ function renderJour(){
   const al=p.alertes.concat(controles(S,plan,s));
   p.agents.filter(a=>a.absent).forEach(a=>al.push(a.nom+' : '+a.motif));
   $('alertes').innerHTML=al.map(t=>'<li>'+esc(t)+'</li>').join('');
+  const de=diatoEtat(S);if(!de.length&&S.diatoErr){$('diaInfo').hidden=false;$('diaInfo').textContent='Diatomée : '+S.diatoErr+' (réglage conso_sqlite dans config.php). Le planning utilise le cycle de 4 semaines.'}else{$('diaInfo').hidden=!de.length;}
+  if(de.length)$('diaInfo').innerHTML='<b>Diatomée</b> (d\'après les relevés) : '+de.map(x=>'<span class="'+(x.r<0?'ko':x.r<=5?'wa':'')+'">'+esc(x.nom)+' '+esc(x.txt)+'</span>').join(' · ');
   const cols=ag.map(a=>({k:a.nom,titre:a.nom,sous:LNOM[a.ligne]+(a.remplace?' (remplace)':''),seg:a.seg,segs:a.segs,rem:!!a.remplace}));
   CUR={ctx:'jour',cols,items:D.items.map(i=>({...i,k:i.agent})),unplaced:D.unplaced};
   grille($('board'),cols,CUR.items);
@@ -1057,6 +1087,7 @@ async function connecterServeur(){
   document.body.classList.toggle('ro',ROLE!=='modif');
   etat(ROLE==='modif'?'Chargement…':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
+  const diato=()=>api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
   try{await d.charger(true);etat(ROLE==='modif'?'':'Accès en lecture seule.')}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
   if(!connecterServeur.t){
     connecterServeur.t=setInterval(()=>{const f=document.activeElement;if(!G&&!$('dlg').open&&!(f&&f.matches('input,select,textarea'))&&!document.hidden)d.charger().catch(()=>{})},20000);

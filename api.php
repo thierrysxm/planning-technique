@@ -115,6 +115,29 @@ switch ($action) {
         }
         sortie(['docs' => $res]);
 
+    case 'diatomee':
+        // Lit les diatomées enregistrées dans les relevés du matin (application « conso »).
+        $chemins = array_filter([
+            (string)($cfg['conso_sqlite'] ?? ''),
+            dirname(__DIR__) . '/public_html/conso/data/releves.sqlite',
+            dirname(__DIR__) . '/conso/data/releves.sqlite',
+            __DIR__ . '/../conso/data/releves.sqlite',
+        ]);
+        $fichier = null;
+        foreach ($chemins as $c) { if (is_file($c)) { $fichier = $c; break; } }
+        if (!$fichier) sortie(['erreur' => 'relevés introuvables']);
+        try {
+            $s = new PDO('sqlite:' . $fichier, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $jours = (int)($s->query("SELECT v FROM params WHERE k='dia_jours'")->fetchColumn() ?: 28);
+            $f = [];
+            foreach (['sportif' => 'bassin sportif', 'ludique' => 'bassin ludique', 'patau' => 'pataugeoire'] as $k => $nom) {
+                $q = $s->query('SELECT d FROM r WHERE dia_' . $k . ' > 0 ORDER BY d DESC LIMIT 60');
+                $f[$k] = ['nom' => $nom, 'dates' => $q->fetchAll(PDO::FETCH_COLUMN)];
+            }
+            sortie(['jours' => $jours, 'filtres' => $f]);
+        } catch (Throwable $e) {
+            sortie(['erreur' => 'lecture des relevés impossible'], 500);
+        }
     case 'ecrire':
     case 'suppr':
         if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
