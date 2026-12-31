@@ -1,1 +1,1 @@
-{"version":"2026-12-31.11","fichiers":["index.html","api.php"],"notes":"Un agent arrive toujours sur Mon espace et ne peut ouvrir que Mon espace, Jour et Semaine."}
+{"version":"2026-12-31.12","fichiers":["index.html","api.php"],"notes":"Décompte des heures et calendrier à partir du 1er janvier (réglable)."}

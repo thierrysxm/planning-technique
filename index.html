@@ -301,7 +301,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 
 <section id="v-reglages" hidden>
 <h2>Réglages</h2>
-<div class="bar"><label>Lundi de la semaine 1 <input type="date" id="cStart"></label><label>Début du cycle diatomée <input type="date" id="cCycle"></label></div>
+<div class="bar"><label>Lundi de la semaine 1 <input type="date" id="cStart"></label><label>Début du cycle diatomée <input type="date" id="cCycle"></label><label>Début du décompte des heures <input type="date" id="cDebut"></label></div>
 <h3>Agents et ligne en semaine 1</h3>
 <p class="note">Chaque semaine, les techs passent à la ligne suivante : 1 → 2 → 3 → 4 → 1.</p>
 <div id="cAg" class="bar" style="flex-direction:column;align-items:flex-start"></div>
@@ -674,11 +674,12 @@ function reporter(){
   toast(ok+' travaux reportés à la semaine suivante'+(np?', '+np+' en non placés':''))}
 
 /* ---------- heures annuelles par agent ---------- */
+function debutDecompte(){return S.config.debut||((S.config.start||'2027-01-11').slice(0,4)+'-01-01')}
 function numSem(s){const d=toD(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
 function heuresAgent(nom,an){
   const cfg=S.config,auj=iso(new Date()),mois=Array.from({length:12},()=>({j:0,fait:0,prev:0,abs:0,habs:0,motifs:{}})),sem={};
   for(let s=an+'-01-01';s<=an+'-12-31';s=addD(s,1)){
-    if(s<cfg.start)continue;
+    if(s<debutDecompte())continue;
     const m=+s.slice(5,7)-1,a=plan(s).agents.find(x=>x.nom===nom);if(!a)continue;
     if(a.absent){const g=postes(cfg,a.base,s);if(g){mois[m].abs++;mois[m].habs+=travail(g);mois[m].motifs[a.motif]=(mois[m].motifs[a.motif]||0)+1}continue}
     if(!a.seg)continue;
@@ -692,7 +693,7 @@ function tableHeures(nom,an){
     h+='<tr><td class="name">'+MOIS[i].replace(/^./,c=>c.toUpperCase())+'</td><td>'+(m.j||'')+'</td><td>'+(m.fait?dur(m.fait):'')+'</td><td>'+(m.prev?dur(m.prev):'')+'</td><td><b>'+(m.fait+m.prev?dur(m.fait+m.prev):'')+'</b></td><td>'+(m.abs||'')+'</td><td>'+(m.habs?dur(m.habs):'')+'</td><td>'+esc(Object.entries(m.motifs).map(([k,v])=>k+' ('+v+')').join(', '))+'</td></tr>'});
   h+='<tr class="tot"><td class="name">Année '+an+'</td><td>'+t.j+'</td><td>'+dur(t.fait)+'</td><td>'+dur(t.prev)+'</td><td><b>'+dur(t.fait+t.prev)+'</b></td><td>'+t.abs+'</td><td>'+dur(t.habs)+'</td><td></td></tr></table></div>';
   const ks=Object.keys(sem).sort(),nb=ks.length,moy=nb?(t.fait+t.prev)/nb:0;
-  h+='<p class="note">Moyenne par semaine travaillée : <b>'+dur(Math.round(moy))+'</b> sur '+nb+' semaines'+(S.config.start>an+'-01-01'?' (depuis le '+dfr(S.config.start)+', début du planning)':'')+'. Les heures « faites » vont jusqu\'à aujourd\'hui, les heures « prévues » viennent du planning (rotation, congés et horaires modifiés déjà saisis).</p>';
+  h+='<p class="note">Moyenne par semaine travaillée : <b>'+dur(Math.round(moy))+'</b> sur '+nb+' semaines'+(debutDecompte()>an+'-01-01'?' (depuis le '+dfr(debutDecompte())+', début du décompte)':'')+'. Les heures « faites » vont jusqu\'à aujourd\'hui, les heures « prévues » viennent du planning (rotation, congés et horaires modifiés déjà saisis).</p>';
   h+='<div class="semh">'+ks.map(k=>{const v=sem[k],c=v>37*60?'hi':v<33*60?'lo':'ok';return '<span class="'+c+'" title="Semaine du '+dfr(k)+'"><b>S'+String(numSem(k)).padStart(2,'0')+'</b>'+dur(v)+'</span>'}).join('')+'</div>';
   return h}
 function renderHeures(){
@@ -724,13 +725,13 @@ async function traiterDemande(id,act){
 
 /* ---------- mon espace (agent connecté) ---------- */
 function renderCal(nom){
-  if(!V.cM)V.cM=(iso(new Date())<S.config.start?S.config.start:iso(new Date())).slice(0,7);
+  if(!V.cM)V.cM=(iso(new Date())<debutDecompte()?debutDecompte():iso(new Date())).slice(0,7);
   const [y,m]=V.cM.split('-').map(Number),p1=V.cM+'-01',d0=lundi(p1),auj=iso(new Date());
   $('calT').textContent=MOIS[m-1].replace(/^./,c=>c.toUpperCase())+' '+y;
   let h=JOURS.map(j=>'<div class="ch">'+j+'</div>').join(''),tot=0;
   for(let s=d0;s.slice(0,7)<=V.cM||wd(s)!==0;s=addD(s,1)){
-    const dans=s.slice(0,7)===V.cM,a=s>=S.config.start?plan(s).agents.find(x=>x.nom===nom):null;let c='r',t='Repos';
-    if(!a||s<S.config.start){c='x';t=''}
+    const dans=s.slice(0,7)===V.cM,a=s>=debutDecompte()?plan(s).agents.find(x=>x.nom===nom):null;let c='r',t='Repos';
+    if(!a||s<debutDecompte()){c='x';t=''}
     else if(a.absent){c='x';t=a.motif}
     else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=horTxt(a.segs||[a.seg]).replace(/ \/ /g,'<br>')+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
     h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+'"><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+'</div>';
@@ -1016,13 +1017,13 @@ function renderReglages(force){
   $('dlT').innerHTML=[...new Set(S.taches.map(t=>t.nom).filter(Boolean))].sort().map(n=>'<option value="'+esc(n)+'">').join('');
   if(!force&&$('v-reglages').contains(document.activeElement))return;
   renderDiatoReg();
-  const c=S.config;$('cStart').value=c.start;$('cCycle').value=c.cycle||c.start;
+  const c=S.config;$('cStart').value=c.start;$('cDebut').value=debutDecompte();$('cCycle').value=c.cycle||c.start;
   $('cAg').innerHTML='<table class="tt"><tr><th>Agent</th><th>Ligne en semaine 1</th><th>Part du travail</th><th>Ne fait pas (séparer par des virgules)</th></tr>'+c.agents.map((a,i)=>'<tr><td><input type="text" id="cN'+i+'" value="'+esc(a.nom)+'" aria-label="Nom" style="width:130px"></td><td><select id="cL'+i+'" aria-label="Ligne en semaine 1">'+LIGNES.map(l=>'<option value="'+l+'"'+(a.s1===l?' selected':'')+'>'+LNOM[l]+'</option>').join('')+'</select></td><td><input type="number" id="cP'+i+'" min="10" max="100" step="10" value="'+esc(a.poids==null?100:a.poids)+'" style="width:76px" aria-label="Part du travail en pour cent"> %</td><td><input type="text" id="cE'+i+'" value="'+esc(a.excl||'')+'" list="dlT" style="width:300px" aria-label="Tâches qu\'il ne fait pas"></td></tr>').join('')+'</table>';
   $('cH').innerHTML='<tr><th>Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th></tr>'+LIGNES.map(l=>{
     const hs=c.horaires[l]||[];const tot=hs.reduce((x,v)=>x+travail(segsOf(v)),0);
     return '<tr><td class="name">'+LNOM[l]+'</td>'+JOURS.map((j,i)=>'<td><input type="text" style="width:150px" id="cH'+l+i+'" value="'+esc(hs[i]||'')+'" aria-label="'+LNOM[l]+' '+j+'"></td>').join('')+'<td>'+dur(tot)+'</td></tr>'}).join('')}
 function sauverReglages(){
-  const c={start:$('cStart').value||S.config.start,cycle:$('cCycle').value||$('cStart').value,
+  const c={debut:$('cDebut').value||'',start:$('cStart').value||S.config.start,cycle:$('cCycle').value||$('cStart').value,
     agents:S.config.agents.map((a,i)=>({nom:$('cN'+i).value.trim(),s1:$('cL'+i).value,poids:Math.min(100,Math.max(10,+$('cP'+i).value||100)),excl:$('cE'+i).value.trim()})),
     horaires:Object.fromEntries(LIGNES.map(l=>[l,JOURS.map((j,i)=>$('cH'+l+i).value.trim())])),
     diato:{marge:+$('cDmarge').value||0,...Object.fromEntries(['sportif','ludique','patau'].map(k=>[k,{min:+$('cDm_'+k).value||0}]))}};
