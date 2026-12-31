@@ -8,8 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f8fa,#0d1a22);--card:light-dark(#fff,#13242f);--ink:light-dark(#10222c,#e4eef2);--mute:light-dark(#5b707b,#93a8b3);--line:light-dark(#d5e1e7,#24394a);--deep:#0b3d5c;--aqua:light-dark(#d4eef6,#113a4b);--aquab:#1b7fa3;--prog:light-dark(#ffe58a,#5a4a10);--progb:#c79a00;--bad:#d1372b;--matin:light-dark(#c6ebbd,#234a22);--aprem:light-dark(#ffe9a3,#57480f);--repos:light-dark(#f6b4ad,#5c2622);--abs:light-dark(#e1e4e6,#2b3338);--ppm:1.1px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:var(--ld1);--card:var(--ld2);--ink:var(--ld3);--mute:var(--ld4);--line:var(--ld5);--deep:#0b3d5c;--aqua:var(--ld6);--aquab:#1b7fa3;--prog:var(--ld7);--progb:#c79a00;--bad:#d1372b;--matin:var(--ld8);--aprem:var(--ld9);--repos:var(--ld10);--abs:var(--ld11);--ppm:1.1px}
+
+:root{--ld1:#f4f8fa;--ld2:#fff;--ld3:#10222c;--ld4:#5b707b;--ld5:#d5e1e7;--ld6:#d4eef6;--ld7:#ffe58a;--ld8:#c6ebbd;--ld9:#ffe9a3;--ld10:#f6b4ad;--ld11:#e1e4e6;--ld12:#e6e0f5;--ld13:#e6e0f5;--ld14:#6f7b82;--ld15:#fde3cf}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;font-size:16px;color:inherit}
@@ -91,7 +92,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .blk{position:absolute;left:3px;right:3px;border-radius:6px;background:var(--aqua);border:1px solid var(--aquab);border-left-width:5px;padding:1px 5px;font-size:12px;line-height:1.2;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:1}
 .blk i{font-style:normal;font-weight:600;margin-right:4px}
 .blk u{display:block;text-decoration:none;font-size:11px;color:var(--mute)}
-.blk.ent{background:light-dark(#e6e0f5,#2c2445);border-color:#6b4fb3}
+.blk.ent{background:var(--ld12);border-color:#6b4fb3}
 .blk b{font-size:11px;background:var(--deep);color:#fff;border-radius:4px;padding:0 4px;margin-right:4px}
 #tJours button[aria-pressed=true],.aim[aria-pressed=true]{background:var(--deep);color:#fff}
 #jw[hidden]{display:none}
@@ -114,7 +115,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 #palList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 @media(max-width:899px){#pal{order:-1}#palList{flex-direction:row;overflow-x:auto;padding-bottom:6px}#palList .pal{flex:none;width:170px}}
 .pal{background:var(--aqua);border:1px solid var(--aquab);border-left-width:5px;border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.25;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.pal.e{background:light-dark(#e6e0f5,#2c2445);border-color:#6b4fb3}
+.pal.e{background:var(--ld13);border-color:#6b4fb3}
 .pal small{display:block;color:var(--mute)}
 #palNew{display:flex;gap:6px;margin-top:8px}#palNew input{min-width:0}
 #liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -183,7 +184,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .wk td.m{background:var(--matin)}.wk td.a{background:var(--aprem)}.wk td.r{background:var(--repos)}.wk td.x{background:var(--abs)}
 .wk td small{display:block;color:var(--mute);font-size:12px}
 .wk caption{text-align:left;font-weight:600;padding:4px 0}
-.wk{table-layout:fixed;min-width:760px}.wk tr+tr td{border-top:3px solid light-dark(#6f7b82,#8a98a1)}.wk th.name{width:130px}.wk th:last-child{width:76px}
+.wk{table-layout:fixed;min-width:760px}.wk tr+tr td{border-top:3px solid var(--ld14)}.wk th.name{width:130px}.wk th:last-child{width:76px}
 </style>
 <style>
 #rStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}
@@ -195,7 +196,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 #rt tr.st-np td:nth-child(5){color:var(--bad);font-weight:600}
 #rt td{padding:6px 8px}#rt .rf{min-height:36px}
 .blk.fait{opacity:.55}.blk.rep{opacity:.4;border-style:dashed}
-.blk.trav{border-color:#c0631c;background:light-dark(#fde3cf,#4a2c14)}
+.blk.trav{border-color:#c0631c;background:var(--ld15)}
 .ro #rRep,.ro #rUndo,.ro .rf{display:none}
 </style>
 <section id="v-travaux" hidden>
