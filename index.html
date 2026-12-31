@@ -198,6 +198,10 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .blk.fait{opacity:.55}.blk.rep{opacity:.4;border-style:dashed}
 .blk.maint{border:2px solid var(--bad);border-left-width:6px;background:#fde3df}
 .pal.maint{border:2px solid var(--bad);border-left-width:6px;background:#fde3df;font-weight:700}
+.blk.nett{border:2px solid #2e8b3e;border-left-width:6px;background:#dcf3d8}
+.pal.nett{border:2px solid #2e8b3e;border-left-width:6px;background:#dcf3d8;font-weight:700}
+.blk.pap{border:2px solid #7b3fbf;border-left-width:6px;background:#eadcfa}
+.pal.pap{border:2px solid #7b3fbf;border-left-width:6px;background:#eadcfa;font-weight:700}
 .blk.trav{border-color:#c0631c;background:var(--ld15)}
 .ro #rRep,.ro #rUndo,.ro .rf{display:none}
 </style>
@@ -506,7 +510,7 @@ function depuisType(S,s,p){
   ((S.type||{})[w]||[]).filter(x=>!(S.diato&&estDiato(x.nom))&&semOk(x,cyc)&&!b.rempl.has(x.nom)&&!(x.tid&&b.rempl.has(x.tid))).forEach(x=>{
     const a=parL[x.l];
     const ko=!a||exclu(a,x.nom)||!(a.segs||[a.seg]).some(g=>x.s>=g[0]&&x.e<=g[1])||b.fixes.some(f=>f.agent===a.nom&&x.s<f.e&&x.e>f.s);
-    if(!ko)fixes.push({agent:a.nom,s:x.s,e:x.e,nom:x.nom,tid:x.tid||'',type:true});
+    if(!ko)fixes.push({agent:a.nom,s:x.s,e:x.e,nom:x.nom,tid:x.tid||'',type:true,...(x.cat?{cat:x.cat}:{})});
     else flex.push({id:x.tid||'',nom:x.nom.replace(' (moitié)',''),duree:x.e-x.s,qui:x.l==='E'?'Entretien':'Tech',nb:1,tot:Math.max(360,x.s-120),tard:1320})});
   b.taches.forEach(t=>{const src=S.taches.find(x=>x.id===t.id);if((src&&/mois/.test(src.freq||''))||String(t.id).startsWith('DIA:'))flex.push(t)});
   return repartir(p,{taches:flex,fixes,nonFixes:b.nonFixes})}
@@ -600,7 +604,7 @@ function grille(el,cols,items,opt){
     mine.forEach(i=>{if(i.s>=fin&&grp.length){clore()}let l=lanes.findIndex(e=>e<=i.s);if(l<0){l=lanes.length;lanes.push(i.e)}else lanes[l]=i.e;pos.set(i,{l,n:1});grp.push(i);fin=Math.max(fin,i.e)});clore();
     mine.forEach(i=>{const P=pos.get(i);
       const bad=!opt.libreChevauche&&c.seg&&(!(c.segs||[c.seg]).some(g=>i.s>=g[0]&&i.e<=g[1])||mine.some(o=>o!==i&&i.s<o.e&&i.e>o.s));
-      t+='<div class="blk'+(i.prog?' prog':'')+(bad?' bad':'')+(i.ent?' ent':'')+(i.fait?' fait':'')+(i.rep?' rep':'')+(i.trav&&!i.prog&&!i.maint?' trav':'')+(i.maint?' maint':'')+'" data-src="i" data-id="'+esc(i.id)+'" style="top:'+((i.s-360)*V.ppm)+'px;height:'+Math.max((i.e-i.s)*V.ppm-1,14)+'px;left:calc('+(P.l*100/P.n)+'% + 2px);right:auto;width:calc('+(100/P.n)+'% - 4px)"><i>'+(i.fait?'✓ ':'')+(i.rep?'→ ':'')+(i.maint?'🔧 ':'')+fmt(i.s)+'</i>'+(i.sem?'<b>'+esc(semTxt(i.sem))+'</b>':'')+esc(i.nom)+(i.qui?'<u>'+esc(i.qui)+'</u>':'')+'</div>'});
+      t+='<div class="blk'+(i.prog?' prog':'')+(bad?' bad':'')+(i.ent?' ent':'')+(i.fait?' fait':'')+(i.rep?' rep':'')+(i.trav&&!i.prog&&!i.maint?' trav':'')+(i.maint?' maint':'')+(i.cat&&i.cat!=='maint'?' '+i.cat:'')+'" data-src="i" data-id="'+esc(i.id)+'" style="top:'+((i.s-360)*V.ppm)+'px;height:'+Math.max((i.e-i.s)*V.ppm-1,14)+'px;left:calc('+(P.l*100/P.n)+'% + 2px);right:auto;width:calc('+(100/P.n)+'% - 4px)"><i>'+(i.fait?'✓ ':'')+(i.rep?'→ ':'')+(i.maint?'🔧 ':i.cat==='nett'?'🧽 ':i.cat==='pap'?'📄 ':'')+fmt(i.s)+'</i>'+(i.sem?'<b>'+esc(semTxt(i.sem))+'</b>':'')+esc(i.nom)+(i.qui?'<u>'+esc(i.qui)+'</u>':'')+'</div>'});
     h+=t+'</div>'});
   el.innerHTML=h}
 
@@ -665,12 +669,13 @@ function placer(d,date,b,s,pref){
 function ecrireJour(s,d){S.days[s]={items:d.items,unplaced:d.unplaced};if(db)ecrire(db.doc('days/'+s).set({date:s,items:d.items,unplaced:d.unplaced}))}
 function deposerHebdo(src,id,date,s){
   const parts=[],snap=x=>parts.push({s:x,avant:S.days[x]?clone(S.days[x]):null});
-  if(src==='p'&&id==='__MAINT'){if(!date)return;snap(date);const d=jourData(date);placer(d,date,{nom:'Maintenance : à décrire',tid:'',L:60,qui:'Tech',extra:{trav:true,maint:true}},s,null);ecrireJour(date,d);toast('Maintenance ajoutée : touche le bloc pour ouvrir la journée et la décrire')}
+  if(src==='p'&&SPEC[id]){if(!date)return;snap(date);const d=jourData(date),sp=SPEC[id],it=itemSpec(id,{});const pref=agentPour(id,plan(date).agents.filter(a=>a.seg&&!a.absent).map(a=>a.nom));
+    placer(d,date,{nom:sp.nom+'à décrire',tid:'',L:sp.d,qui:sp.cat==='pap'?'Indifférent':'Tech',extra:{cat:sp.cat,...(it.maint?{maint:true,trav:true}:{})}},s,pref);ecrireJour(date,d);toast(sp.lib+' ajouté : touche le bloc pour ouvrir la journée et le décrire')}
   else if(src==='p'){const t=tache(id);if(!t||!date)return;snap(date);const d=jourData(date);placer(d,date,{nom:t.nom,tid:t.id,L:+t.duree||30,qui:t.qui,extra:{trav:estTravaux(t)}},s,null);ecrireJour(date,d)}
   else{const it=CUR.items.find(x=>x.id===id);if(!it)return;const from=it.k;snap(from);if(date&&date!==from)snap(date);
     const df=jourData(from),o=df.items.find(x=>x.id===it.oid);if(!o)return;df.items=df.items.filter(x=>x!==o);
     if(!date){df.unplaced.push({id:o.id,nom:o.nom,tid:o.tid,duree:o.e-o.s,raison:'retirée à la main'});ecrireJour(from,df)}
-    else{const dt=date===from?df:jourData(date);placer(dt,date,{id:o.id,nom:o.nom,tid:o.tid,L:o.e-o.s,qui:(tache(o.tid)||{}).qui,prog:o.prog,extra:{trav:o.trav,fait:o.fait,de:o.de,maint:o.maint}},s,o.agent);
+    else{const dt=date===from?df:jourData(date);placer(dt,date,{id:o.id,nom:o.nom,tid:o.tid,L:o.e-o.s,qui:(tache(o.tid)||{}).qui,prog:o.prog,extra:{trav:o.trav,fait:o.fait,de:o.de,maint:o.maint,cat:o.cat}},s,o.agent);
       ecrireJour(from,df);if(date!==from)ecrireJour(date,dt)}}
   undo.push({k:'hebdo',parts});inval();render()}
 
@@ -793,7 +798,7 @@ function blocsDuJour(s){
   const p=plan(s),D=jourData(s),L={};p.agents.forEach(a=>{if(a.seg&&!a.absent)L[a.nom]=a.ligne});
   return D.items.filter(i=>L[i.agent]&&!i.prog&&!i.trav&&!String(i.tid||'').startsWith('DIA:')).map(i=>{
     const t=tache(i.tid)||{};if(/mois/.test(t.freq||''))return null;
-    return {id:uid(),l:L[i.agent],s:i.s,e:i.e,nom:i.nom,tid:i.tid||'',sem:t.freq==='Semaines du cycle'?String(t.sem||''):''}}).filter(Boolean)}
+    return {id:uid(),l:L[i.agent],s:i.s,e:i.e,nom:i.nom,tid:i.tid||'',...(i.cat?{cat:i.cat}:{}),sem:t.freq==='Semaines du cycle'?String(t.sem||''):''}}).filter(Boolean)}
 function versType(jours,semN){
   // jours : liste de dates ; semN : 0 = toutes les semaines du cycle, sinon seulement cette semaine du cycle
   jours.forEach(s=>{const j=wd(s),nv=blocsDuJour(s),avant=clone(S.type[j]||[]);undo.push({k:'type'+j,avant});
@@ -849,11 +854,16 @@ function viderType(){
   toast('Semaine type vidée : le planning repasse sur les tâches')}
 
 /* ---------- colonne Blocs ---------- */
+const SPEC={__MAINT:{nom:'Maintenance : ',cat:'maint',ico:'🔧',lib:'Maintenance / opération technique',d:60},
+  __NETT:{nom:'Nettoyage : ',cat:'nett',ico:'🧽',lib:'Nettoyage',d:60},
+  __PAP:{nom:'Papier / administratif : ',cat:'pap',ico:'📄',lib:'Papier / administratif',d:60,pour:'titi'}};
+function itemSpec(id,base){const S0=SPEC[id];return {...base,nom:S0.nom,tid:'',cat:S0.cat,...(S0.cat==='maint'?{maint:true,trav:true}:{})}}
+function agentPour(id,cands){const p=(SPEC[id]||{}).pour;if(!p)return null;const a=cands.find(x=>x.toLowerCase().includes(p));return a||null}
 function blocs(){const vu=new Set(),out=[];S.taches.forEach(t=>{if(!t.nom)return;const k=t.nom+'|'+t.duree;if(vu.has(k))return;vu.add(k);out.push(t)});return out}
 function renderPal(){
   const q=($('palQ').value||'').toLowerCase();
   const l=blocs().filter(t=>!q||t.nom.toLowerCase().includes(q));
-  const mt='<div class="pal maint" data-src="p" data-id="__MAINT">🔧 Maintenance / opération technique<small>à décrire en la posant · 60 min</small></div>';
+  const mt=Object.entries(SPEC).map(([k,v])=>'<div class="pal '+v.cat+'" data-src="p" data-id="'+k+'">'+v.ico+' '+v.lib+'<small>à décrire en la posant · '+v.d+' min</small></div>').join('');
   $('palList').innerHTML=mt+(l.length?l.map(t=>'<div class="pal'+(t.qui==='Entretien'?' e':'')+'" data-src="p" data-id="'+esc(t.id)+'">'+esc(t.nom)+'<small>'+esc(t.duree)+' min · '+esc(t.qui||'')+'</small></div>').join(''):'')}
 
 /* ---------- modifications d'une journée ---------- */
@@ -882,13 +892,14 @@ function deposer(src,id,k,s){
   if(CUR.ctx==='type'){
     modifierType(arr=>{
       if(src==='p'&&id==='__MAINT'){toast('Une maintenance se pose sur une date (vue Jour ou Semaine), pas dans la semaine type');return}
+      if(src==='p'&&SPEC[id]){if(!k)return;arr.push({id:uid(),l:k,s,e:s+SPEC[id].d,nom:SPEC[id].nom.replace(/ : $/,''),tid:'',cat:SPEC[id].cat,sem:V.tsem?String(V.tsem):''});return}
       if(src==='p'){const t=tache(id);if(!t||!k)return;arr.push({id:uid(),l:k,s,e:s+(+t.duree||30),nom:t.nom,tid:t.id,sem:V.tsem?String(V.tsem):''});return}
       const b=arr.find(x=>x.id===id);if(!b)return;
       if(!k)return arr.filter(x=>x!==b);
       const L=b.e-b.s;b.l=k;b.s=s;b.e=s+L});
     return}
   modifier(d=>{
-    if(src==='p'&&id==='__MAINT'){if(!k)return;const nid=uid();d.items.push({id:nid,agent:k,s,e:s+60,nom:'Maintenance : ',tid:'',trav:true,maint:true});setTimeout(()=>ouvrir('i',nid),50)}
+    if(src==='p'&&SPEC[id]){if(!k)return;const nid=uid();d.items.push(itemSpec(id,{id:nid,agent:k,s,e:s+SPEC[id].d}));setTimeout(()=>ouvrir('i',nid),50)}
     else if(src==='p'){const t=tache(id);if(!t||!k)return;d.items.push({id:uid(),agent:k,s,e:s+(+t.duree||30),nom:t.nom,tid:t.id,trav:estTravaux(t)})}
     else if(src==='i'){const it=d.items.find(x=>x.id===id);if(!it)return;const L=it.e-it.s;
       if(k){it.agent=k;it.s=s;it.e=s+L}else{d.items=d.items.filter(x=>x!==it);d.unplaced.push({id:it.id,nom:it.nom,tid:it.tid,duree:L,raison:'retirée à la main'})}}
@@ -898,7 +909,7 @@ function deposer(src,id,k,s){
 /* ---------- glisser-déposer (souris et doigt) ---------- */
 let G=null;
 function trouver(src,id){
-  if(src==='p'){if(id==='__MAINT')return {id,nom:'Maintenance : ',duree:60,maint:true};const t=tache(id);return t&&{id:t.id,nom:t.nom,duree:t.duree}}
+  if(src==='p'){if(SPEC[id])return {id,nom:SPEC[id].nom,duree:SPEC[id].d,maint:SPEC[id].cat==='maint',cat:SPEC[id].cat};const t=tache(id);return t&&{id:t.id,nom:t.nom,duree:t.duree}}
   return src==='i'?CUR.items.find(x=>x.id===id):CUR.unplaced.find(x=>x.id===id)}
 function down(ev){
   const el=ev.target.closest('.blk,.card,.pal');if(!el||ev.button>0||document.body.classList.contains('ro'))return;
@@ -952,7 +963,8 @@ function ouvrir(src,id,pre){
   $('dAgL').textContent=ty?'Ligne':'Agent';
   $('dNom').value=it?it.nom:(pre?pre.nom:'');
   $('dAg').innerHTML=cols.map(c=>'<option value="'+esc(c.k)+'">'+esc(c.titre)+'</option>').join('');
-  const k=it&&src==='i'&&cols.some(c=>c.k===it.k)?it.k:(cols[0]?cols[0].k:'');$('dAg').value=k;
+  const kp=pre&&pre.id&&!ty?agentPour(pre.id,cols.map(c=>c.k)):null;
+  const k=it&&src==='i'&&cols.some(c=>c.k===it.k)?it.k:(kp||(cols[0]?cols[0].k:''));$('dAg').value=k;
   const c0=cols.find(c=>c.k===k);
   $('dDeb').value=tm(it&&src==='i'?it.s:(c0?c0.seg[0]:360));
   $('dDur').value=it?(src==='i'?it.e-it.s:it.duree):(pre?pre.duree:30);
@@ -975,7 +987,7 @@ function valider(){
     return}
   modifier(d=>{
     const maint=$('dMaint').checked,trav=$('dTrav').checked||maint,fait=$('dFait').checked;
-    if(!E.src){const t=S.taches.find(x=>x.nom===nom);d.items.push({id:uid(),agent:k,s,e:s+L,nom,tid:t?t.id:'',trav,fait,maint});return}
+    if(!E.src){const t=S.taches.find(x=>x.nom===nom);d.items.push({id:uid(),agent:k,s,e:s+L,nom,tid:t?t.id:'',trav,fait,maint,...(E.pre&&E.pre.cat&&E.pre.cat!=='maint'?{cat:E.pre.cat}:{})});return}
     if(E.src==='i'){const it=d.items.find(x=>x.id===E.id);if(it)Object.assign(it,{agent:k,s,e:s+L,nom,trav,fait,maint})}
     else{const u=d.unplaced.find(x=>x.id===E.id);if(u){d.unplaced=d.unplaced.filter(x=>x!==u);d.items.push({id:u.id,agent:k,s,e:s+L,nom,tid:u.tid,prog:String(u.tid||'').startsWith('P:'),trav,fait,maint,de:u.de})}}})}
 function supprimerBloc(){
