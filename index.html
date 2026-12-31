@@ -29,7 +29,7 @@ input,select{min-height:40px;padding:4px 8px;border:1px solid var(--line);border
 #login h2{margin:0 0 4px}
 #login input{width:100%;margin:12px 0}
 #lErr{color:var(--bad);min-height:1.5em;margin:0}
-.ro #pal,.ro .del,.ro #addT,.ro #aAdd,.ro #pAdd,.ro #cSave,.ro #tGen,.ro #tVide,.ro #recalc,.ro #ajout,.ro #undo,.ro #hUndo,.ro #tUndo,.ro .aim,.ro #palNew{display:none!important}
+.ro #pal,.ro .del,.ro #addT,.ro #aAdd,.ro #pAdd,.ro #cSave,.ro #tGen,.ro #tVide,.ro #recalc,.ro #ajout,.ro #undo,.ro #hUndo,.ro #tUndo,.ro .aim,.ro #palNew,.ro #jType,.ro #hType{display:none!important}
 .ro #tt input,.ro #tt select,.ro #v-reglages input,.ro #v-reglages select{pointer-events:none}
 #hdrBtns{position:absolute;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #hdrBtns button{min-height:36px;background:transparent;color:#d6e9f2;border-color:#3d6f8c;font-size:14px}
@@ -135,6 +135,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <button class="aim" aria-pressed="true">Aimant : oui</button>
 <button id="undo" disabled>Annuler</button>
 <button id="recalc">Recalculer</button>
+<button id="jType" class="noro">Valider comme jour type</button>
 <button id="imp">Imprimer</button>
 <button id="vue">Liste</button>
 <button id="zm" aria-label="Réduire">−</button><button id="zp" aria-label="Agrandir">+</button>
@@ -150,7 +151,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <section id="v-hebdo" hidden>
 <div class="bar"><button id="hPrev" aria-label="Semaine précédente">◀</button><button id="hNext" aria-label="Semaine suivante">▶</button>
 <strong id="hTitre"></strong><span class="pill" id="hCycle"></span><span class="sp"></span>
-<button class="aim" aria-pressed="true">Aimant : oui</button><button id="hUndo" disabled>Annuler</button><button id="hImp">Imprimer la semaine</button></div>
+<button class="aim" aria-pressed="true">Aimant : oui</button><button id="hUndo" disabled>Annuler</button><button id="hImp">Imprimer la semaine</button><button id="hType">Valider comme semaine type</button></div>
 <p class="note">Toutes les tâches de l'équipe, jour par jour. Fais glisser un bloc vers un autre jour ou une autre heure : la page choisit l'agent libre le moins chargé (et garde le même agent si tu restes sur le même jour). Touche un bloc pour ouvrir la journée. En violet : entretien.</p>
 <div id="hboard" class="board"></div>
 </section>
@@ -360,6 +361,14 @@ dialog .bar{margin-top:14px}
 <div class="bar"><button class="main" id="cdOk">Envoyer la demande</button><button id="cdX">Fermer</button></div>
 <p class="note" style="margin:6px 0 0">La demande est envoyée au responsable, qui la valide ou la refuse.</p>
 </dialog>
+<dialog id="vtDlg">
+<h3 id="vtTitre" style="margin:0 0 6px"></h3>
+<p id="vtInfo" class="note" style="margin:0 0 10px"></p>
+<label style="display:block;margin:6px 0"><input type="radio" name="vtSem" value="0" checked> Pour toutes les semaines du cycle</label>
+<label style="display:block;margin:6px 0"><input type="radio" name="vtSem" value="1"> Seulement en semaine <span id="vtN"></span> du cycle</label>
+<p class="note">Les travaux, les tâches programmées et la diatomée liée aux relevés ne sont pas repris : ils restent à leurs dates.</p>
+<div class="bar"><button class="main" id="vtOk">Enregistrer</button><button id="vtX">Annuler</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -493,7 +502,7 @@ function depuisType(S,s,p){
   b.taches.forEach(t=>{const src=S.taches.find(x=>x.id===t.id);if((src&&/mois/.test(src.freq||''))||String(t.id).startsWith('DIA:'))flex.push(t)});
   return repartir(p,{taches:flex,fixes,nonFixes:b.nonFixes})}
 function typeActif(S){return Object.values(S.type||{}).some(a=>a&&a.length)}
-function journeeAuto(S,s,p){return typeActif(S)?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
+function journeeAuto(S,s,p){return ((S.type||{})[wd(s)]||[]).length?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
 
 /* ---------- diatomée lue dans les relevés (conso) ---------- */
 function debitActuel(S,k){
@@ -591,7 +600,7 @@ function renderJour(){
   const s=V.date,p=plan(s),D=jourData(s);
   $('date').value=s;$('jourTitre').textContent=titreJour(s);
   $('cycle').textContent='S'+String(numSem(s)).padStart(2,'0')+' · semaine '+cycleSem(S.config,s)+' du cycle';
-  const m=$('mode');m.textContent=D.manuel?'Modifié à la main':(typeActif(S)?'Semaine type':'Répartition automatique');m.className='pill'+(D.manuel?' man':'');
+  const m=$('mode');m.textContent=D.manuel?'Modifié à la main':(((S.type||{})[wd(s)]||[]).length?'Semaine type':'Répartition automatique');m.className='pill'+(D.manuel?' man':'');
   $('undo').disabled=!undo.some(u=>u.k===s);
   const ag=p.agents.filter(a=>a.seg).sort((a,b)=>ordreL(a)-ordreL(b));
   const noms=new Set(ag.map(a=>a.nom));
@@ -768,6 +777,30 @@ function renderMoi(){
   $('moiDem').innerHTML='<tr><th>Demande</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>'<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td>'+(d.type==='horaire'?'Horaire '+esc(d.debut)+'–'+esc(d.fin):'Congé')+'</td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+({attente:'En attente',validee:'✓ Validée',refusee:'Refusée'}[d.statut]||'')+'</td><td>'+(d.statut==='attente'?'<button class="mz">Annuler la demande</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune demande pour l\'instant.</td></tr>');
   if(!V.mAn)V.mAn=+(S.config.start||iso(new Date())).slice(0,4);$('moiAn').value=V.mAn;
   $('moiH').innerHTML=nom?tableHeures(nom,V.mAn):''}
+
+/* ---------- enregistrer une journée / une semaine comme semaine type ---------- */
+function blocsDuJour(s){
+  const p=plan(s),D=jourData(s),L={};p.agents.forEach(a=>{if(a.seg&&!a.absent)L[a.nom]=a.ligne});
+  return D.items.filter(i=>L[i.agent]&&!i.prog&&!i.trav&&!String(i.tid||'').startsWith('DIA:')).map(i=>{
+    const t=tache(i.tid)||{};if(/mois/.test(t.freq||''))return null;
+    return {id:uid(),l:L[i.agent],s:i.s,e:i.e,nom:i.nom,tid:i.tid||'',sem:t.freq==='Semaines du cycle'?String(t.sem||''):''}}).filter(Boolean)}
+function versType(jours,semN){
+  // jours : liste de dates ; semN : 0 = toutes les semaines du cycle, sinon seulement cette semaine du cycle
+  jours.forEach(s=>{const j=wd(s),nv=blocsDuJour(s),avant=clone(S.type[j]||[]);undo.push({k:'type'+j,avant});
+    let r;
+    if(!semN)r=nv;
+    else{const autres=[1,2,3,4].filter(n=>n!==semN);
+      r=avant.flatMap(b=>{const w=(b.sem?String(b.sem).split(/[^0-9]+/).filter(Boolean).map(Number):[1,2,3,4]).filter(n=>n!==semN);return w.length?[{...b,sem:w.length===4?'':w.join('-')}]:[]})
+       .concat(nv.map(b=>{const w=b.sem?String(b.sem).split(/[^0-9]+/).map(Number).filter(n=>n===semN):[semN];return w.length?{...b,sem:String(semN)}:null}).filter(Boolean));
+      void autres}
+    S.type[j]=r;if(db)ecrire(db.doc('type/j'+j).set({items:r}))});
+  inval();render()}
+function ouvrirVersType(jours){
+  const s=jours[0],c=cycleSem(S.config,s);VT=jours;
+  $('vtTitre').textContent=jours.length>1?'Enregistrer cette semaine comme semaine type':'Enregistrer le '+JL[wd(s)]+' comme jour type';
+  $('vtN').textContent=c;$('vtInfo').textContent=jours.length>1?'Les 7 jours de la semaine affichée remplaceront ceux de la semaine type.':'La journée affichée remplacera le '+JL[wd(s)]+' de la semaine type.';
+  document.querySelector('input[name=vtSem][value="0"]').checked=true;$('vtDlg').showModal()}
+let VT=null;
 
 /* ---------- vue Semaine type ---------- */
 function colsType(j){return LIGNES.map(l=>({k:l,titre:LNOM[l],sous:l==='L4'?'renfort, remplace':'',seg:posteJ(S.config,l,j),segs:postesJ(S.config,l,j)})).filter(c=>c.seg)}
@@ -1107,6 +1140,11 @@ function prevuMoi(){if($('moiType').value!=='horaire'||!$('moiDu').value){$('moi
 $('moiAn').onchange=e=>{V.mAn=+e.target.value||V.mAn;renderMoi()};
 $('dmT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const b=e.target;
   if(b.classList.contains('dv'))traiterDemande(tr.dataset.id,'v');else if(b.classList.contains('dr'))confirmer(b,()=>traiterDemande(tr.dataset.id,'r'),'Refuser');else if(b.classList.contains('dz'))confirmer(b,()=>traiterDemande(tr.dataset.id,'z'),'Supprimer')});
+$('jType').onclick=()=>ouvrirVersType([V.date]);
+$('hType').onclick=()=>{const l0=V.h0||lundi(V.date);ouvrirVersType([0,1,2,3,4,5,6].map(i=>addD(l0,i)))};
+$('vtX').onclick=()=>$('vtDlg').close();
+$('vtOk').onclick=()=>{const n=+document.querySelector('input[name=vtSem]:checked').value?cycleSem(S.config,VT[0]):0;$('vtDlg').close();versType(VT,n);
+  toast((VT.length>1?'Semaine':'Journée')+' enregistrée dans la semaine type'+(n?' (semaine '+n+' du cycle)':'')+'. Annuler possible dans l\'onglet Semaine type.')};
 $('tJours').onclick=e=>{const b=e.target.closest('[data-tj]');if(b){V.tj=+b.dataset.tj;renderType()}};
 $('tSem').onchange=e=>{V.tsem=+e.target.value;renderType()};
 $('tUndo').onclick=()=>annuler('type'+V.tj);

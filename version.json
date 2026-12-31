@@ -1,1 +1,1 @@
-{"version":"2026-12-31.18","fichiers":["index.html","api.php"],"notes":"Ajoute automatiquement la tâche « Échange du matin » (6h00, tous les techs présents, si au moins 2)."}
+{"version":"2026-12-31.19","fichiers":["index.html","api.php"],"notes":"Valider une journée ou une semaine comme semaine type."}
