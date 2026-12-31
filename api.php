@@ -50,6 +50,10 @@ try {
         maj TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (coll, id)
     ) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS planning_comptes (
+        agent VARCHAR(80) NOT NULL PRIMARY KEY,
+        hash VARCHAR(255) NOT NULL
+    ) DEFAULT CHARSET=utf8mb4");
 } catch (Throwable $e) {
     sortie(['erreur' => 'base de données injoignable'], 500);
 }
@@ -57,6 +61,7 @@ try {
 $action = $_GET['a'] ?? '';
 $methode = $_SERVER['REQUEST_METHOD'];
 $role = $_SESSION['role'] ?? null;
+$moi = $_SESSION['agent'] ?? null;
 
 // Les écritures doivent venir de la page elle-même.
 if ($methode === 'POST' && ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'planning') {
@@ -72,7 +77,7 @@ if ($methode === 'POST') {
 
 switch ($action) {
     case 'etat':
-        sortie(['role' => $role]);
+        sortie(['role' => $role, 'agent' => $moi]);
 
     case 'login':
         if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
@@ -80,10 +85,17 @@ switch ($action) {
         $nouveau = null;
         if ($cfg['mdp_modification'] !== '' && hash_equals((string)$cfg['mdp_modification'], $mdp)) $nouveau = 'modif';
         elseif ($cfg['mdp_lecture'] !== '' && hash_equals((string)$cfg['mdp_lecture'], $mdp)) $nouveau = 'lecture';
+        $agent = null;
+        if (!$nouveau && $mdp !== '') {
+            foreach ($pdo->query('SELECT agent, hash FROM planning_comptes') as $c) {
+                if (password_verify($mdp, $c['hash'])) { $nouveau = 'agent'; $agent = $c['agent']; break; }
+            }
+        }
         if (!$nouveau) { sleep(1); sortie(['erreur' => 'mot de passe'], 403); }
         session_regenerate_id(true);
         $_SESSION['role'] = $nouveau;
-        sortie(['role' => $nouveau]);
+        $_SESSION['agent'] = $agent;
+        sortie(['role' => $nouveau, 'agent' => $agent]);
 
     case 'logout':
         $_SESSION = [];
@@ -93,7 +105,7 @@ switch ($action) {
 
 if (!$role) sortie(['erreur' => 'non connecté'], 401);
 
-$collections = ['config', 'taches', 'absences', 'prog', 'days', 'type'];
+$collections = ['config', 'taches', 'absences', 'prog', 'days', 'type', 'demandes'];
 
 switch ($action) {
     case 'tout':
@@ -111,9 +123,56 @@ switch ($action) {
         }
         $res = [];
         foreach ($pdo->query('SELECT coll, id, data FROM planning_docs') as $r) {
-            $res[] = ['c' => $r['coll'], 'id' => $r['id'], 'd' => json_decode($r['data'], true)];
+            $d = json_decode($r['data'], true);
+            // un agent ne voit que ses propres demandes de congés
+            if ($r['coll'] === 'demandes' && $role === 'agent' && (($d['agent'] ?? '') !== $moi)) continue;
+            $res[] = ['c' => $r['coll'], 'id' => $r['id'], 'd' => $d];
         }
         sortie(['docs' => $res]);
+
+    case 'demande':
+        if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
+        if ($role !== 'agent' || !$moi) sortie(['erreur' => 'réservé aux agents'], 403);
+        $du = (string)($corps['du'] ?? ''); $au = (string)($corps['au'] ?? $du);
+        $ok = fn($x) => (bool)preg_match('/^\d{4}-\d{2}-\d{2}$/', $x);
+        if (!$ok($du) || !$ok($au) || $au < $du) sortie(['erreur' => 'dates invalides'], 400);
+        $id = 'd' . date('YmdHis') . bin2hex(random_bytes(3));
+        $doc = ['agent' => $moi, 'du' => $du, 'au' => $au, 'motif' => mb_substr((string)($corps['motif'] ?? ''), 0, 200),
+                'statut' => 'attente', 'cree' => date('Y-m-d H:i')];
+        $pdo->prepare('INSERT INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')->execute(['demandes', $id, json_encode($doc, JSON_UNESCAPED_UNICODE)]);
+        sortie(['ok' => true, 'id' => $id]);
+
+    case 'demande_suppr':
+        if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
+        if ($role !== 'agent' || !$moi) sortie(['erreur' => 'réservé aux agents'], 403);
+        $q = $pdo->prepare("SELECT data FROM planning_docs WHERE coll = 'demandes' AND id = ?");
+        $q->execute([(string)($corps['id'] ?? '')]);
+        $d = json_decode((string)$q->fetchColumn(), true);
+        if (!$d || ($d['agent'] ?? '') !== $moi || ($d['statut'] ?? '') !== 'attente') sortie(['erreur' => 'demande non modifiable'], 403);
+        $pdo->prepare("DELETE FROM planning_docs WHERE coll = 'demandes' AND id = ?")->execute([(string)$corps['id']]);
+        sortie(['ok' => true]);
+
+    case 'comptes':
+        if ($role !== 'modif') sortie(['erreur' => 'réservé à la modification'], 403);
+        sortie(['agents' => $pdo->query('SELECT agent FROM planning_comptes')->fetchAll(PDO::FETCH_COLUMN)]);
+
+    case 'compte':
+        if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
+        if ($role !== 'modif') sortie(['erreur' => 'réservé à la modification'], 403);
+        $agent = trim((string)($corps['agent'] ?? ''));
+        $mdp = (string)($corps['mdp'] ?? '');
+        if ($agent === '' || mb_strlen($agent) > 80) sortie(['erreur' => 'agent invalide'], 400);
+        if ($mdp === '') {
+            $pdo->prepare('DELETE FROM planning_comptes WHERE agent = ?')->execute([$agent]);
+            sortie(['ok' => true]);
+        }
+        if (mb_strlen($mdp) < 6) sortie(['erreur' => 'mot de passe trop court (6 caractères minimum)'], 400);
+        if (hash_equals((string)$cfg['mdp_modification'], $mdp) || hash_equals((string)$cfg['mdp_lecture'], $mdp)) sortie(['erreur' => 'mot de passe déjà utilisé'], 400);
+        foreach ($pdo->query('SELECT agent, hash FROM planning_comptes') as $c) {
+            if ($c['agent'] !== $agent && password_verify($mdp, $c['hash'])) sortie(['erreur' => 'mot de passe déjà utilisé par un autre agent'], 400);
+        }
+        $pdo->prepare('REPLACE INTO planning_comptes (agent, hash) VALUES (?, ?)')->execute([$agent, password_hash($mdp, PASSWORD_DEFAULT)]);
+        sortie(['ok' => true]);
 
     case 'diatomee':
         // Lit les diatomées enregistrées dans les relevés du matin (application « conso »).

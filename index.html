@@ -69,7 +69,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <h1>Planning du service technique</h1>
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <nav id="nav">
-<a href="#jour">Jour</a><a href="#hebdo">Semaine</a><a href="#travaux">Travaux</a><a href="#type">Semaine type</a><a href="#semaine">Horaires</a><a href="#taches">Tâches</a><a href="#absences">Congés</a><a href="#programme">Programmé</a><a href="#reglages">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#jour">Jour</a><a href="#hebdo">Semaine</a><a href="#travaux" class="noag">Travaux</a><a href="#type" class="noag">Semaine type</a><a href="#semaine">Horaires</a><a href="#heures" class="noag">Heures</a><a href="#demandes" class="adm">Demandes</a><a href="#taches" class="noag">Tâches</a><a href="#absences" class="noag">Congés</a><a href="#programme" class="noag">Programmé</a><a href="#reglages" class="noag">Réglages</a>
 </nav>
 </header>
 <main>
@@ -204,6 +204,36 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <div id="rStats"></div>
 <div class="scroll"><table class="tt" id="rt"></table></div>
 </section>
+<style>
+.adm,.ag{display:none!important}
+body[data-role=modif] .adm,body[data-role=agent] .ag{display:revert!important}
+body[data-role=agent] .noag{display:none!important}
+.hr td,.hr th{padding:5px 8px}.hr tr.tot td{border-top:3px solid var(--ink);font-weight:700}
+.semh{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px;margin:6px 0 16px}
+.semh span{border-radius:6px;padding:4px 6px;font-size:13px;background:var(--matin)}
+.semh span b{display:block;font-size:11px;color:var(--mute)}.semh .hi{background:#ffd3a8}.semh .lo{background:var(--aprem)}
+tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decoration:line-through}
+</style>
+<section id="v-heures" hidden>
+<h2>Heures par agent</h2>
+<div class="bar"><select id="hAg" aria-label="Agent"></select><label>Année <input type="number" id="hAn" min="2026" max="2040" style="width:90px"></label></div>
+<div id="hT"></div>
+<p class="note">Couleurs des semaines : vert entre 33 h et 37 h, jaune en dessous, orange au-dessus.</p>
+</section>
+<section id="v-demandes" hidden>
+<h2>Demandes de congés</h2>
+<p class="note">Valider ajoute le congé dans l'onglet Congés : la ligne 4 remplace automatiquement. La colonne État signale si quelqu'un d'autre est déjà absent sur la même période.</p>
+<div class="scroll"><table class="tt" id="dmT"></table></div>
+</section>
+<section id="v-moi" hidden>
+<h2>Mon espace – <span id="moiNom"></span></h2>
+<h3>Demander un congé</h3>
+<form id="moiF" class="bar"><label>du <input type="date" id="moiDu" required></label><label>au <input type="date" id="moiAu"></label><input type="text" id="moiMot" placeholder="Motif (congés annuels, RTT…)" maxlength="200"><button class="main" type="submit">Envoyer la demande</button></form>
+<div class="scroll"><table class="tt" id="moiDem"></table></div>
+<h3>Mes heures</h3>
+<div class="bar"><label>Année <input type="number" id="moiAn" min="2026" max="2040" style="width:90px"></label></div>
+<div id="moiH"></div>
+</section>
 <section id="v-semaine" hidden>
 <h2>Planning type des horaires</h2>
 <div class="bar"><span class="note">Une semaine par ligne. Chaque semaine, les techs passent à la ligne suivante (1 → 2 → 3 → 4 → 1). Pour changer un horaire : onglet Réglages.</span><span class="sp"></span><button id="impL">Imprimer le planning type</button></div>
@@ -274,6 +304,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <p class="note">Chaque filtre est lavé au plus tard 28 jours après le dernier lavage (réglage des relevés). Si le débit calculé à partir des relevés du matin passe sous le mini, ou à moins de la marge au-dessus, le lavage est programmé le jeudi de la semaine suivante. Laisse le mini vide pour ne pas utiliser le débit. Le débit actuel est la moyenne des deux derniers relevés.</p>
 <div class="scroll" id="cDia"></div>
 <div class="bar"><label>Marge « proche du mini » <input type="number" id="cDmarge" min="0" max="50" step="1" style="width:70px"> %</label></div>
+<div class="adm"><h3>Comptes des agents</h3><p class="note">Chaque agent se connecte avec son propre mot de passe (6 caractères minimum, différent des autres) : il voit le planning et « Mon espace » (demandes de congés, ses heures).</p><div class="scroll"><table class="tt" id="cComptes"></table></div></div>
 <div class="bar" style="margin-top:12px"><button class="main" id="cSave">Enregistrer les réglages</button></div>
 </section>
 </main>
@@ -488,7 +519,7 @@ const QUI=['Tech','Entretien','Indifférent'];
 const JL=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 let db=null;
-const S={config:clone(DEF_CONFIG),taches:[],absences:[],prog:[],days:{},type:{}};
+const S={config:clone(DEF_CONFIG),taches:[],absences:[],prog:[],days:{},type:{},demandes:[]};
 const V={aimant:true,view:'jour',date:null,liste:false,ppm:1.1,w0:null,tj:0,tsem:0,h0:null};
 let memoP={},memoA={};const undo=[];
 const inval=()=>{memoP={};memoA={}};
@@ -633,6 +664,61 @@ function reporter(){
   Object.keys(D).forEach(s=>ecrireJour(s,D[s]));
   undo.push({k:'travaux',parts});inval();render();
   toast(ok+' travaux reportés à la semaine suivante'+(np?', '+np+' en non placés':''))}
+
+/* ---------- heures annuelles par agent ---------- */
+function numSem(s){const d=toD(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const j=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7)}
+function heuresAgent(nom,an){
+  const cfg=S.config,auj=iso(new Date()),mois=Array.from({length:12},()=>({j:0,fait:0,prev:0,abs:0,habs:0,motifs:{}})),sem={};
+  for(let s=an+'-01-01';s<=an+'-12-31';s=addD(s,1)){
+    if(s<cfg.start)continue;
+    const m=+s.slice(5,7)-1,a=plan(s).agents.find(x=>x.nom===nom);if(!a)continue;
+    if(a.absent){const g=postes(cfg,a.base,s);if(g){mois[m].abs++;mois[m].habs+=travail(g);mois[m].motifs[a.motif]=(mois[m].motifs[a.motif]||0)+1}continue}
+    if(!a.seg)continue;
+    const T=travail(a.segs||[a.seg]);mois[m].j++;if(s<=auj)mois[m].fait+=T;else mois[m].prev+=T;
+    const k=lundi(s);sem[k]=(sem[k]||0)+T}
+  return {mois,sem}}
+function tableHeures(nom,an){
+  const {mois,sem}=heuresAgent(nom,an),t={j:0,fait:0,prev:0,abs:0,habs:0};
+  let h='<div class="scroll"><table class="tt hr"><tr><th class="name">Mois</th><th>Jours travaillés</th><th>Heures faites</th><th>Heures prévues</th><th>Total</th><th>Jours d\'absence</th><th>Heures non travaillées</th><th>Motifs</th></tr>';
+  mois.forEach((m,i)=>{Object.keys(t).forEach(k=>t[k]+=m[k]);
+    h+='<tr><td class="name">'+MOIS[i].replace(/^./,c=>c.toUpperCase())+'</td><td>'+(m.j||'')+'</td><td>'+(m.fait?dur(m.fait):'')+'</td><td>'+(m.prev?dur(m.prev):'')+'</td><td><b>'+(m.fait+m.prev?dur(m.fait+m.prev):'')+'</b></td><td>'+(m.abs||'')+'</td><td>'+(m.habs?dur(m.habs):'')+'</td><td>'+esc(Object.entries(m.motifs).map(([k,v])=>k+' ('+v+')').join(', '))+'</td></tr>'});
+  h+='<tr class="tot"><td class="name">Année '+an+'</td><td>'+t.j+'</td><td>'+dur(t.fait)+'</td><td>'+dur(t.prev)+'</td><td><b>'+dur(t.fait+t.prev)+'</b></td><td>'+t.abs+'</td><td>'+dur(t.habs)+'</td><td></td></tr></table></div>';
+  const ks=Object.keys(sem).sort(),nb=ks.length,moy=nb?(t.fait+t.prev)/nb:0;
+  h+='<p class="note">Moyenne par semaine travaillée : <b>'+dur(Math.round(moy))+'</b> sur '+nb+' semaines'+(S.config.start>an+'-01-01'?' (depuis le '+dfr(S.config.start)+', début du planning)':'')+'. Les heures « faites » vont jusqu\'à aujourd\'hui, les heures « prévues » viennent du planning (rotation, congés et horaires modifiés déjà saisis).</p>';
+  h+='<div class="semh">'+ks.map(k=>{const v=sem[k],c=v>37*60?'hi':v<33*60?'lo':'ok';return '<span class="'+c+'" title="Semaine du '+dfr(k)+'"><b>S'+String(numSem(k)).padStart(2,'0')+'</b>'+dur(v)+'</span>'}).join('')+'</div>';
+  return h}
+function renderHeures(){
+  const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom);
+  if(!V.hAg||!ags.includes(V.hAg))V.hAg=ags[0];if(!V.hAn)V.hAn=+(S.config.start||iso(new Date())).slice(0,4);
+  $('hAg').innerHTML=ags.map(n=>'<option'+(n===V.hAg?' selected':'')+'>'+esc(n)+'</option>').join('');
+  $('hAn').value=V.hAn;$('hT').innerHTML=tableHeures(V.hAg,V.hAn)}
+
+/* ---------- demandes de congés ---------- */
+const nbJours=(du,au)=>Math.round((toD(au)-toD(du))/864e5)+1;
+function renderDemandes(){
+  const L=(S.demandes||[]).slice().sort((a,b)=>(a.statut==='attente'?0:1)-(b.statut==='attente'?0:1)||(a.du<b.du?-1:1));
+  $('dmT').innerHTML='<tr><th>Agent</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>Demandé le</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>{
+    const autres=S.absences.filter(a=>a.agent!==d.agent&&a.du<=d.au&&(a.au||a.du)>=d.du&&a.type!=='Horaire').map(a=>a.agent);
+    const st={attente:'En attente',validee:'Validée',refusee:'Refusée'}[d.statut]||d.statut;
+    return '<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td class="name">'+esc(d.agent)+'</td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+esc(d.cree||'')+'</td><td>'+st+(autres.length&&d.statut==='attente'?'<br><small style="color:var(--bad)">Déjà absent : '+esc([...new Set(autres)].join(', '))+'</small>':'')+'</td><td>'+(d.statut==='attente'?'<button class="main dv">Valider</button> <button class="dr">Refuser</button>':'<button class="dz">Supprimer</button>')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="note">Aucune demande.</td></tr>');
+  majBadge()}
+function majBadge(){const n=(S.demandes||[]).filter(d=>d.statut==='attente').length,a=document.querySelector('#nav a[href="#demandes"]');if(a)a.textContent='Demandes'+(n?' ('+n+')':'')}
+async function traiterDemande(id,act){
+  const d=(S.demandes||[]).find(x=>x.id===id);if(!d||!db)return;const {id:_,...b}=d;
+  if(act==='z'){supprimer('demandes',id);return}
+  if(act==='v'){const aid=uid();const abs={agent:d.agent,type:'Absence',du:d.du,au:d.au,motif:d.motif||'Congé'};
+    S.absences.push({id:aid,...abs});await ecrire(db.doc('absences/'+aid).set(abs));b.statut='validee';b.absence=aid}
+  else b.statut='refusee';
+  b.traite=iso(new Date());Object.assign(d,b);inval();render();await ecrire(db.doc('demandes/'+id).set(b));
+  toast(act==='v'?'Congé validé et ajouté au planning':'Demande refusée')}
+
+/* ---------- mon espace (agent connecté) ---------- */
+function renderMoi(){
+  const nom=S.moi||'';$('moiNom').textContent=nom;
+  const L=(S.demandes||[]).filter(d=>d.agent===nom).sort((a,b)=>a.du<b.du?1:-1);
+  $('moiDem').innerHTML='<tr><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>'<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+({attente:'En attente',validee:'✓ Validée',refusee:'Refusée'}[d.statut]||'')+'</td><td>'+(d.statut==='attente'?'<button class="mz">Annuler la demande</button>':'')+'</td></tr>').join(''):'<tr><td colspan="6" class="note">Aucune demande pour l\'instant.</td></tr>');
+  if(!V.mAn)V.mAn=+(S.config.start||iso(new Date())).slice(0,4);$('moiAn').value=V.mAn;
+  $('moiH').innerHTML=nom?tableHeures(nom,V.mAn):''}
 
 /* ---------- vue Semaine type ---------- */
 function colsType(j){return LIGNES.map(l=>({k:l,titre:LNOM[l],sous:l==='L4'?'renfort, remplace':'',seg:posteJ(S.config,l,j),segs:postesJ(S.config,l,j)})).filter(c=>c.seg)}
@@ -920,14 +1006,15 @@ function sauverReglages(){
   S.config=c;inval();render(true);if(db)ecrire(db.doc('config/main').set(c));toast('Réglages enregistrés')}
 
 /* ---------- rendu et navigation ---------- */
-const VUES=['jour','hebdo','travaux','type','semaine','taches','absences','programme','reglages'];
+const VUES=['moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
 function render(force){
   document.documentElement.style.setProperty('--ppm',V.ppm+'px');
   VUES.forEach(v=>$('v-'+v).hidden=v!==V.view);
   $('jw').hidden=!['jour','type','hebdo'].includes(V.view);
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+V.view));
-  if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
+  if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='heures')renderHeures();else if(V.view==='demandes')renderDemandes();else if(V.view==='moi')renderMoi();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
   else if(V.view==='reglages')renderReglages(force);else renderListes();
+  majBadge();
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function route(){const h=location.hash.slice(1);if(VUES.includes(h))V.view=h;render(true)}
 function aller(s){V.date=s;V.w0=null;V.h0=null;V.r0=null;if(V.view!=='jour'){V.view='jour';if(location.hash!=='#jour')location.hash='jour'}render()}
@@ -955,6 +1042,10 @@ $('rRep').onclick=e=>confirmer(e.target,reporter,'Reporter les restants à la se
 $('rUndo').onclick=()=>annuler('travaux');
 $('rCopie').onclick=()=>{const L=lignesTravaux(V.r0||lundi(V.date));const t='Travaux – '+$('rTitre').textContent+'\n'+L.map(r=>{const st=statut(r);return '- '+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+' '+(r.place?fmt(r.x.s)+' '+r.x.agent+' ':'')+': '+r.x.nom+' → '+({fait:'fait',rep:'reporté',np:'non placé',afaire:'à faire'}[st])}).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Récap copié'),()=>toast('Copie refusée'))};
 
+$('hAg').onchange=e=>{V.hAg=e.target.value;renderHeures()};$('hAn').onchange=e=>{V.hAn=+e.target.value||V.hAn;renderHeures()};
+$('moiAn').onchange=e=>{V.mAn=+e.target.value||V.mAn;renderMoi()};
+$('dmT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const b=e.target;
+  if(b.classList.contains('dv'))traiterDemande(tr.dataset.id,'v');else if(b.classList.contains('dr'))confirmer(b,()=>traiterDemande(tr.dataset.id,'r'),'Refuser');else if(b.classList.contains('dz'))confirmer(b,()=>traiterDemande(tr.dataset.id,'z'),'Supprimer')});
 $('tJours').onclick=e=>{const b=e.target.closest('[data-tj]');if(b){V.tj=+b.dataset.tj;renderType()}};
 $('tSem').onchange=e=>{V.tsem=+e.target.value;renderType()};
 $('tUndo').onclick=()=>annuler('type'+V.tj);
@@ -1071,7 +1162,7 @@ async function connecter(){
   if(!d){S.taches=clone(TACHES_LOCALES);inval();render(true);etat('Mode consultation : connecte-toi à Claude pour enregistrer les modifications.');return}
   abonner(d)}
 function abonner(d){
-  db=d;const recus=new Set(),N=6;
+  db=d;const recus=new Set(),N=7;
   const tm0=setTimeout(()=>{if(recus.size<N)etat('Les données ne sont pas encore joignables, l\'affichage peut être incomplet.')},10000);
   const ok=(k,m)=>{if(!m.fromCache)recus.add(k);if(recus.size>=N){clearTimeout(tm0);etat('')}};
   const err=e=>{clearTimeout(tm0);etat('Connexion aux données perdue ('+(e&&e.code||'erreur')+'). Recharge la page.')};
@@ -1080,6 +1171,7 @@ function abonner(d){
   const liste=(coll,key,f)=>db.collection(coll).onSnapshot(q=>{f(q.docs);ok(key,q.metadata);maj()},err);
   liste('taches','t',ds=>S.taches=ds.map(x=>({id:x.id,...clone(x.data())})).sort((a,b)=>(a.ord||0)-(b.ord||0)));
   liste('absences','a',ds=>S.absences=ds.map(x=>({id:x.id,...clone(x.data())})));
+  liste('demandes','m',ds=>S.demandes=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('prog','p',ds=>S.prog=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('days','d',ds=>{S.days={};ds.forEach(x=>{const v=x.data();S.days[x.id]={items:clone(v.items||[]),unplaced:clone(v.unplaced||[])}})});
   liste('type','y',ds=>{S.type={};ds.forEach(x=>{const j=+x.id.slice(1);if(j>=0&&j<7)S.type[j]=clone(x.data().items||[])})})}
@@ -1117,12 +1209,13 @@ function montrerLogin(){$('login').hidden=false;setTimeout(()=>$('lMdp').focus()
 async function connecterServeur(){
   let e;try{e=await api('etat')}catch(x){etat('Le serveur ne répond pas ('+(x.code||'erreur')+').');return}
   if(!e.role){etat('');montrerLogin();return}
-  ROLE=e.role;$('login').hidden=true;$('quitter').hidden=false;
+  ROLE=e.role;S.moi=e.agent||'';document.body.dataset.role=ROLE;$('login').hidden=true;$('quitter').hidden=false;
+  if(ROLE==='agent'&&!location.hash){V.view='moi';location.hash='moi'}
   document.body.classList.toggle('ro',ROLE!=='modif');
-  etat(ROLE==='modif'?'Chargement…':'Accès en lecture seule.');
+  etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
   const diato=()=>api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
-  try{await d.charger(true);etat(ROLE==='modif'?'':'Accès en lecture seule.')}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
+  try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif')comptes()}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
   if(!connecterServeur.t){
     connecterServeur.t=setInterval(()=>{const f=document.activeElement;if(!G&&!$('dlg').open&&!(f&&f.matches('input,select,textarea'))&&!document.hidden)d.charger().catch(()=>{})},20000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)d.charger().catch(()=>{})})}}
@@ -1149,6 +1242,22 @@ $('quitter').onclick=async()=>{try{await api('logout',{})}catch(e){}location.rel
     catch(e){b.disabled=false;b.textContent='⬆ Mettre à jour';toast('Échec de la mise à jour ('+(e.code||'erreur')+') : l\'ancienne version reste en place')}};
   const t=setInterval(()=>{if(ROLE){clearInterval(t);if(ROLE==='modif'){b.hidden=false;verif();setInterval(verif,3600000)}}},500);
 })();
+
+/* comptes des agents (Réglages) et demandes envoyées par un agent */
+async function comptes(){
+  let L=[];try{L=(await api('comptes')).agents||[]}catch(e){return}
+  const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom);
+  $('cComptes').innerHTML='<tr><th>Agent</th><th>Compte</th><th>Nouveau mot de passe</th><th></th></tr>'+ags.map(n=>'<tr data-ag="'+esc(n)+'"><td class="name">'+esc(n)+'</td><td>'+(L.includes(n)?'✓ actif':'aucun')+'</td><td><input type="text" class="cp" autocomplete="off" style="width:180px" aria-label="Mot de passe de '+esc(n)+'"></td><td><button class="main cs">Enregistrer</button> '+(L.includes(n)?'<button class="del cx">Supprimer</button>':'')+'</td></tr>').join('')}
+$('cComptes').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-ag]');if(!tr)return;const ag=tr.dataset.ag;
+  if(e.target.classList.contains('cs')){const m=tr.querySelector('.cp').value;if(!m){toast('Indique un mot de passe');return}
+    try{await api('compte',{agent:ag,mdp:m});toast('Compte de '+ag+' enregistré');comptes()}catch(x){toast(x.code)}}
+  if(e.target.classList.contains('cx'))confirmer(e.target,async()=>{try{await api('compte',{agent:ag,mdp:''});toast('Compte supprimé');comptes()}catch(x){toast(x.code)}},'Supprimer')});
+addEventListener('hashchange',()=>{if(location.hash==='#reglages'&&ROLE==='modif')comptes()});
+$('moiF').addEventListener('submit',async e=>{e.preventDefault();const du=$('moiDu').value,au=$('moiAu').value||du;
+  if(!du||au<du){toast('Vérifie les dates');return}
+  try{await api('demande',{du,au,motif:$('moiMot').value.trim()});$('moiMot').value='';$('moiDu').value='';$('moiAu').value='';toast('Demande envoyée');await db.charger(true)}catch(x){toast('Envoi impossible ('+x.code+')')}});
+$('moiDem').addEventListener('click',e=>{const b=e.target.closest('.mz');if(!b)return;const id=b.closest('tr').dataset.id;
+  confirmer(b,async()=>{try{await api('demande_suppr',{id});toast('Demande annulée');await db.charger(true)}catch(x){toast(x.code)}},'Annuler')});
 
 }
 </script>
