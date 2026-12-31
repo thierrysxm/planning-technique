@@ -358,8 +358,9 @@ dialog .bar{margin-top:14px}
 <h3 style="margin:0 0 6px">Imprimer</h3>
 <p class="note" style="margin:0 0 8px">Crée un PDF à ouvrir puis imprimer.</p>
 <div class="bar" style="flex-direction:column;align-items:stretch">
-<button class="main" id="pJour">Ce jour (1 page)</button>
+<button class="main" id="pJour">Ce jour (grille, 1 page)</button>
 <button id="pSem">Toute la semaine (7 pages)</button>
+<button id="pListe">Ce jour en liste (ancienne présentation)</button>
 <button id="pX">Fermer</button>
 </div>
 <p id="pLien" class="note"></p>
@@ -1146,7 +1147,7 @@ document.querySelectorAll('.aim').forEach(b=>b.onclick=()=>{V.aimant=!V.aimant;m
 $('pnAdd').onclick=()=>{const nom=$('pnNom').value.trim();if(!nom){toast('Donne un nom au bloc');return}const id='T'+Date.now().toString(36);const ord=S.taches.reduce((m,t)=>Math.max(m,t.ord||0),0)+1;sauverT({id,ord,nom,jours:[false,false,false,false,false,false,false],duree:Math.max(5,+$('pnDur').value||30),qui:'Indifférent',nb:1,tot:'6:00',tard:'21:45',freq:'Chaque semaine',sem:''});$('pnNom').value='';renderPal();toast('Bloc ajouté')};
 $('hPrev').onclick=()=>{V.h0=addD(V.h0||lundi(V.date),-7);renderHebdo()};$('hNext').onclick=()=>{V.h0=addD(V.h0||lundi(V.date),7);renderHebdo()};
 $('hUndo').onclick=()=>annuler('hebdo');
-$('hImp').onclick=()=>{const l0=V.h0||lundi(V.date);faireLePdf('Planning_semaine_'+l0+'.pdf',doc=>{for(let i=0;i<7;i++){if(i)doc.addPage();pageJour(doc,addD(l0,i))}})};
+$('hImp').onclick=()=>{const l0=V.h0||lundi(V.date);faireLePdf('Planning_semaine_'+l0+'.pdf',doc=>{for(let i=0;i<7;i++){if(i)doc.addPage();pageJourGrille(doc,addD(l0,i))}})};
 $('rPrev').onclick=()=>{V.r0=addD(V.r0||lundi(V.date),-7);renderTravaux()};$('rNext').onclick=()=>{V.r0=addD(V.r0||lundi(V.date),7);renderTravaux()};
 $('rt').addEventListener('click',e=>{const b=e.target.closest('.rf');if(b){const r=$('rt').L[+b.dataset.i];if(r)basculerFait(r)}});
 $('rRep').onclick=e=>confirmer(e.target,reporter,'Reporter les restants à la semaine suivante');
@@ -1224,6 +1225,45 @@ addEventListener('hashchange',route);
 let jsLib=null;
 function chargerPdf(){return jsLib||(jsLib=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=()=>{jsLib=null;ko()};document.head.appendChild(s)}))}
 const txt=v=>String(v??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+function pageJourGrille(doc,s){
+  const p=plan(s),D=jourData(s),ag=p.agents.filter(a=>a.seg).sort((a,b)=>ordreL(a)-ordreL(b));
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(11,61,92);
+  doc.text(txt('Planning du '+titreJour(s)),10,11);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(90);
+  doc.text(txt('S'+String(numSem(s)).padStart(2,'0')+' · semaine '+cycleSem(S.config,s)+' du cycle'+(D.manuel?' · modifié à la main':'')),10,16);
+  if(!ag.length){doc.text('Personne en poste ce jour.',10,30);return}
+  const tmin=Math.floor(Math.min(...ag.map(a=>a.seg[0]))/60)*60,tmax=Math.ceil(Math.max(...ag.map(a=>a.seg[1]))/60)*60;
+  const x0=10,tw=11,y0=20,hh=10,yb=y0+hh,y1=198,W=(287-x0-tw)/ag.length,ppm=(y1-yb)/(tmax-tmin);
+  const Y=m=>yb+(m-tmin)*ppm;
+  const COUL={n:[[212,238,246],[27,127,163]],prog:[[255,229,138],[199,154,0]],maint:[[253,227,223],[209,55,43]],nett:[[220,243,216],[46,139,62]],pap:[[234,220,250],[123,63,191]],trav:[[253,227,207],[192,99,28]]};
+  // en-têtes
+  ag.forEach((a,c)=>{const x=x0+tw+c*W;doc.setFillColor(11,61,92);doc.rect(x,y0,W-0.6,hh-0.6,'F');
+    doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text(txt(a.nom),x+1.5,y0+4);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text(txt(LNOM[a.ligne]+(a.remplace?' (rempl.)':'')+' · '+horTxt(a.segs||[a.seg])),x+1.5,y0+8)});
+  // fond : hors poste gris, lignes des heures
+  ag.forEach((a,c)=>{const x=x0+tw+c*W;doc.setFillColor(232,232,232);doc.rect(x,yb,W-0.6,y1-yb,'F');
+    doc.setFillColor(255,255,255);(a.segs||[a.seg]).forEach(g=>doc.rect(x,Y(g[0]),W-0.6,(g[1]-g[0])*ppm,'F'))});
+  doc.setDrawColor(200);doc.setLineWidth(0.15);doc.setTextColor(110);doc.setFontSize(7);
+  for(let m=tmin;m<=tmax;m+=60){doc.line(x0+tw,Y(m),287,Y(m));doc.text((m/60)+'h',x0,Y(m)+1)}
+  doc.setDrawColor(225);for(let m=tmin+30;m<tmax;m+=60)doc.line(x0+tw,Y(m),287,Y(m));
+  // blocs
+  ag.forEach((a,c)=>{const x=x0+tw+c*W,mine=D.items.filter(i=>i.agent===a.nom).sort((u,v)=>u.s-v.s||v.e-u.e);
+    let grp=[],fin=-1,lanes=[];const pos=new Map(),clore=()=>{grp.forEach(i=>pos.get(i).n=lanes.length);grp=[];lanes=[]};
+    mine.forEach(i=>{if(i.s>=fin&&grp.length)clore();let l=lanes.findIndex(e=>e<=i.s);if(l<0){l=lanes.length;lanes.push(i.e)}else lanes[l]=i.e;pos.set(i,{l,n:1});grp.push(i);fin=Math.max(fin,i.e)});clore();
+    mine.forEach(i=>{const P=pos.get(i),k=i.maint?'maint':i.cat==='nett'?'nett':i.cat==='pap'?'pap':i.prog?'prog':i.trav?'trav':'n',[fond,bord]=COUL[k];
+      const bw=(W-1.2)/P.n,bx=x+0.3+P.l*bw,by=Y(i.s)+0.15,bh=Math.max((i.e-i.s)*ppm-0.3,2.2);
+      doc.setFillColor(...fond);doc.setDrawColor(...bord);doc.setLineWidth(0.25);doc.rect(bx,by,bw-0.3,bh,'FD');
+      doc.setFillColor(...bord);doc.rect(bx,by,1,bh,'F');
+      doc.setTextColor(i.fait?130:20);const fs=bh<3.6?5.8:6.8;doc.setFontSize(fs);const lh=fs*0.37;
+      const t=(i.fait?'✓ ':'')+fmt(i.s)+'  '+i.nom;const L=doc.splitTextToSize(txt(t),bw-2.6);const nl=Math.max(1,Math.floor((bh-0.6)/lh));
+      const out=L.slice(0,nl);if(L.length>nl&&out.length)out[out.length-1]=out[out.length-1].replace(/.{0,2}$/,'…');
+      doc.setFont('helvetica','normal');doc.text(out,bx+1.6,by+lh+0.2)})});
+  // pied
+  const al=p.alertes.concat(controles(S,plan,s));p.agents.filter(a=>a.absent).forEach(a=>al.push(a.nom+' : '+a.motif));
+  doc.setFontSize(7.5);doc.setTextColor(180,40,30);let y=y1+5;
+  if(D.unplaced.length){doc.text(doc.splitTextToSize(txt('Non placées : '+D.unplaced.map(u=>u.nom).join(', ')),277),10,y);y+=4}
+  if(al.length)doc.text(doc.splitTextToSize(txt(al.join(' · ')),277),10,y);
+  doc.setTextColor(0);doc.setLineWidth(0.2)}
 function pageJour(doc,s){
   const p=plan(s),D=jourData(s);
   const ag=p.agents.filter(a=>a.seg).sort((a,b)=>ordreL(a)-ordreL(b));
@@ -1304,8 +1344,9 @@ async function faireLePdf(nom,dessin){
   $('pLien').innerHTML='<a href="'+u+'" target="_blank" rel="noopener">Ouvrir le PDF</a> puis imprime-le.'}
 $('imp').onclick=()=>{$('pLien').textContent='';$('pdlg').showModal()};
 $('pX').onclick=()=>$('pdlg').close();
-$('pJour').onclick=()=>faireLePdf('Planning_'+V.date+'.pdf',doc=>pageJour(doc,V.date));
-$('pSem').onclick=()=>{const l0=lundi(V.date);faireLePdf('Planning_semaine_'+l0+'.pdf',doc=>{for(let i=0;i<7;i++){if(i)doc.addPage();pageJour(doc,addD(l0,i))}})};
+$('pJour').onclick=()=>faireLePdf('Planning_'+V.date+'.pdf',doc=>pageJourGrille(doc,V.date));
+$('pListe').onclick=()=>faireLePdf('Planning_liste_'+V.date+'.pdf',doc=>pageJour(doc,V.date));
+$('pSem').onclick=()=>{const l0=lundi(V.date);faireLePdf('Planning_semaine_'+l0+'.pdf',doc=>{for(let i=0;i<7;i++){if(i)doc.addPage();pageJourGrille(doc,addD(l0,i))}})};
 $('impL').onclick=()=>faireLePdf('Planning_type_horaires.pdf',doc=>pageLignes(doc));
 $('impH').onclick=()=>{const w0=V.w0||lundi(V.date);faireLePdf('Horaires_'+w0+'.pdf',doc=>pageHoraires(doc,w0))};
 
