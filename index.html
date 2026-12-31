@@ -261,7 +261,11 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 .tt th,.tt td{border:1px solid var(--line);padding:2px 4px;text-align:center}
 .tt th{background:var(--deep);color:#fff;font-weight:600;position:sticky;top:0}
 .tt td.name{text-align:left}
-.tt input[type=text].n{width:300px}
+.tt input[type=text].n{width:230px}
+#tt th{font-size:13px;line-height:1.2;padding:4px 3px}
+#tt select{max-width:118px;font-size:14px;padding:2px 4px}
+#tt input.s{width:58px;font-size:14px}
+#tt td{padding:2px 3px}
 .tt input.s{width:70px}.tt input.t{width:112px}
 .tt input[type=checkbox]{width:22px;height:22px}
 .tt select{max-width:170px}
@@ -272,8 +276,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 </style>
 <section id="v-taches" hidden>
 <h2>Tâches habituelles</h2>
-<p class="note">Priorité haute : la tâche est placée avant les autres (au plus tôt dans son créneau). « Si au moins » : la tâche n'est prévue que si ce nombre de personnes est présent à l'heure « au plus tôt ». Nb « Tous » : tous les présents à cette heure.</p>
-<p class="note">Coche les jours. La tâche est placée chez un agent présent, entre « au plus tôt » et « au plus tard » (pour une heure fixe, mets un créneau égal à la durée). Les jours modifiés à la main ne changent pas : clique sur Recalculer dans la vue Jour.</p>
+<p class="note">Coche les jours où la tâche est faite. Priorité haute : placée avant les autres. « Si au moins » : prévue seulement si ce nombre de personnes est là. « À 2 » : coupée en deux moitiés si deux personnes sont libres. La poignée ⠿ change l'ordre (et celui de la colonne Blocs).</p>
 <div class="bar"><button class="main" id="addT">+ Nouvelle tâche</button></div>
 <div class="scroll"><table class="tt" id="tt"></table></div>
 </section>
@@ -1040,15 +1043,13 @@ function rowT(t){
     '<td><select data-f="nb" aria-label="Nombre">'+['1','2','3','tous'].map(x=>'<option value="'+x+'"'+(String(t.nb||1)===x?' selected':'')+'>'+(x==='tous'?'Tous':x)+'</option>').join('')+'</select></td>'+
     '<td><select data-f="prio" aria-label="Priorité">'+[['1','Haute'],['2','Normale'],['3','Basse']].map(([v,l])=>'<option value="'+v+'"'+(String(t.prio||2)===v?' selected':'')+'>'+l+'</option>').join('')+'</select></td>'+
     '<td><input type="number" class="s" data-f="min" min="0" max="5" value="'+esc(t.min||'')+'" aria-label="Si au moins"></td>'+
-    '<td><input type="time" class="t" data-f="tot" value="'+pad(t.tot)+'" aria-label="Au plus tôt"></td>'+
-    '<td><input type="time" class="t" data-f="tard" value="'+pad(t.tard)+'" aria-label="Au plus tard"></td>'+
     '<td><input type="checkbox" data-f="div"'+(t.div?' checked':'')+' aria-label="À deux si possible"></td>'+
     '<td><select data-f="freq" aria-label="Fréquence">'+opt(FREQ,t.freq||FREQ[0])+'</select></td>'+
     '<td><input type="text" class="s" data-f="sem" value="'+esc(t.sem)+'" aria-label="Semaines du cycle"></td>'+
     '<td><button class="del" data-del>✕</button></td></tr>'}
 function renderTaches(force){
   const tb=$('tt');if(!force&&tb.contains(document.activeElement))return;
-  tb.innerHTML='<tr><th></th><th>Tâche</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Durée (min)</th><th>Qui</th><th>Nb</th><th>Priorité</th><th>Si au moins (pers.)</th><th>Au plus tôt</th><th>Au plus tard</th><th>À 2 (moitié chacun)</th><th>Fréquence</th><th>Semaines</th><th></th></tr>'+
+  tb.innerHTML='<tr><th></th><th>Tâche</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Durée (min)</th><th>Qui</th><th>Nb pers.</th><th>Priorité</th><th title="La tâche n’est prévue que si ce nombre de personnes est présent">Si au moins</th><th title="Coupée en deux moitiés si deux personnes sont libres">À 2</th><th>Fréquence</th><th>Sem. cycle</th><th></th></tr>'+
     (S.taches.length?S.taches.map(rowT).join(''):'<tr><td colspan="17" class="note">Aucune tâche pour l\'instant</td></tr>')}
 function sauverT(t){const i=S.taches.findIndex(x=>x.id===t.id);if(i<0)S.taches.push(t);else S.taches[i]=t;inval();
   if(db){const {id,...b}=t;ecrire(db.doc('taches/'+id).set(b))}}
