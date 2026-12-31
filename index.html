@@ -810,7 +810,7 @@ function renderLignes(){
     h+='<tr><td class="name">'+esc(nomLigne(l))+'</td>'+JOURS.map((j,i)=>{const g=postesJ(S.config,l,i);
       if(!g)return '<td class="r">Repos</td>';
       const T=travail(g);tot+=T;
-      return '<td class="'+(g[0][0]<720?'m':'a')+'">'+g.map(x=>fmt(x[0])+'<br>'+fmt(x[1])).join('<br><span style="font-size:11px">puis</span><br>')+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
+      return '<td class="'+(g[0][0]<720?'m':'a')+'">'+(g.length>1?g.map(x=>fmt(x[0])+'–'+fmt(x[1])).join('<br>'):fmt(g[0][0])+'<br>'+fmt(g[0][1]))+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
   $('lignesT').innerHTML=h}
 function pageLignes(doc){
   const COL={m:[198,235,189],a:[255,233,163],r:[246,180,173]};
