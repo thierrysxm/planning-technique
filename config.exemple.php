@@ -17,4 +17,8 @@ return [
     'maj_depot'        => '',
     // Chemin du fichier des relevés (application conso). Laisser '' : il est trouvé tout seul.
     'conso_sqlite'     => '',
+    // Mail envoyé à chaque demande d'un agent (laisser '' pour ne rien envoyer)
+    'mail_admin'       => '',
+    // Adresse d'envoi, de préférence une adresse de ton domaine (ex. planning@go-van-pyrenees.fr)
+    'mail_expediteur'  => '',
 ];

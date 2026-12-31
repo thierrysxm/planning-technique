@@ -1,1 +1,1 @@
-{"version":"2026-12-31.13","fichiers":["index.html","api.php"],"notes":"Mon espace : cliquer sur un jour du calendrier pour demander un changement d'horaire ou une absence."}
+{"version":"2026-12-31.14","fichiers":["index.html","api.php"],"notes":"Mail au responsable à chaque demande d'un agent (à activer dans config.php)."}

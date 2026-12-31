@@ -24,6 +24,26 @@ function telecharger(string $url): ?string {
     return $r === false ? null : $r;
 }
 
+// Mail au responsable quand un agent fait une demande (si 'mail_admin' est rempli dans config.php).
+function prevenir(array $cfg, array $d): bool {
+    $dest = trim((string)($cfg['mail_admin'] ?? ''));
+    if ($dest === '' || !filter_var($dest, FILTER_VALIDATE_EMAIL)) return false;
+    $exp = trim((string)($cfg['mail_expediteur'] ?? ''));
+    if ($exp === '' || !filter_var($exp, FILTER_VALIDATE_EMAIL)) $exp = 'planning@' . preg_replace('/^www\./', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $fr = fn($x) => implode('/', array_reverse(explode('-', $x)));
+    $quoi = ($d['type'] ?? '') === 'horaire'
+        ? 'changement d\'horaire le ' . $fr($d['du']) . ' : ' . $d['debut'] . '–' . $d['fin']
+        : 'absence ' . ($d['du'] === $d['au'] ? 'le ' . $fr($d['du']) : 'du ' . $fr($d['du']) . ' au ' . $fr($d['au']));
+    $lien = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/#demandes';
+    $sujet = 'Planning : demande de ' . $d['agent'] . ' (' . $quoi . ')';
+    $corps = "Bonjour,\n\n" . $d['agent'] . " demande un " . $quoi . ".\n"
+        . (($d['motif'] ?? '') !== '' ? "Motif : " . $d['motif'] . "\n" : '')
+        . "\nPour valider ou refuser : " . $lien . "\n\n-- Planning du service technique\n";
+    $entetes = 'From: Planning technique <' . $exp . ">\r\n"
+        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    return @mail($dest, mb_encode_mimeheader($sujet, 'UTF-8'), $corps, $entetes, '-f' . $exp);
+}
+
 if (!is_file(__DIR__ . '/config.php')) sortie(['erreur' => 'config.php manquant'], 500);
 $cfg = require __DIR__ . '/config.php';
 
@@ -146,7 +166,8 @@ switch ($action) {
             $doc['type'] = 'horaire'; $doc['debut'] = $deb; $doc['fin'] = $fin;
         }
         $pdo->prepare('INSERT INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')->execute(['demandes', $id, json_encode($doc, JSON_UNESCAPED_UNICODE)]);
-        sortie(['ok' => true, 'id' => $id]);
+        $mail = prevenir($cfg, $doc);
+        sortie(['ok' => true, 'id' => $id, 'mail' => $mail]);
 
     case 'demande_suppr':
         if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
