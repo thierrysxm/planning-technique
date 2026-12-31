@@ -1,1 +1,1 @@
-{"version":"2026-12-31.30","fichiers":["index.html","api.php"],"notes":"Remplacement : une journée coupée avec moins de 2 h l après-midi devient une journée continue, fin à 14 h maxi."}
+{"version":"2026-12-31.31","fichiers":["index.html","api.php"],"notes":"Remplacement : journée continue quand il reste moins de 2 h l après-midi une fois ramenée à 7 h ; le suivant arrive plus tôt pour faire le relais (30 min maxi)."}

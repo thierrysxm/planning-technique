@@ -462,9 +462,11 @@ function journeesAgent(S,a,lun){
     else if(p.k==='l4'){const dl=deb-(fin+REPOS-1440);const ns=p.segs.map(x=>[x[0],x[1]+dl]);if(ns[ns.length-1][1]>ns[ns.length-1][0]){p.segs=ns;p.note='écourté : 11 h de repos'}else c.alerte=a.nom+' : moins de 11 h de repos'}
     else c.alerte=a.nom+' : moins de 11 h de repos avant le '+JOURS[wd(c.d)].toLowerCase()}
   // 2b) remplacement en journée coupée avec moins de 2 h l'après-midi : journée continue, fin à 14h maxi, sans laisser de trou
-  J.forEach(j=>{if(j.k!=='rempl'||!j.segs||j.segs.length<2)return;const g=j.segs,last=g[g.length-1];
-    if(last[1]-last[0]>=120||g[0][0]>=12*60)return;
-    const s0=g[0][0],e0=last[1],T=travail(g),cv=couverture(S,a,j.d);
+  const sem5=i=>{const w=Math.floor(i/7),S7=J.slice(w*7,w*7+7);return S7.some(x=>x.k==='rempl')&&S7.filter(trav).length>=5};
+  J.forEach((j,i)=>{if(j.k!=='rempl'||!j.segs||j.segs.length<2)return;const g=j.segs,last=g[g.length-1];
+    const T=travail(g),Tc=sem5(i)?Math.min(T,JMAX):T,apm=Tc-travail(g.slice(0,-1));   // après-midi restant une fois la journée ramenée à 7 h
+    if(apm>=120||g[0][0]>=12*60)return;
+    const s0=g[0][0],e0=last[1],cv=couverture(S,a,j.d);
     let fin=Math.min(s0+Math.min(T,JMAX),FIN_DECALE),t=e0;while(t>fin&&cv[t-1])t--;fin=Math.min(Math.max(fin,t),FIN_DECALE);
     if(fin<=s0)return;j.segs=[[s0,fin]];j.court=true;j.note='journée continue'});
   // 3) semaine de remplacement à 5 jours ou plus : 7 h par jour maxi
@@ -492,6 +494,12 @@ function planJour(S,s){
       r.segs=j.segs;r.seg=j.segs?[j.segs[0][0],j.segs[j.segs.length-1][1]]:null;r.note=j.note||'';r.repos=j.k==='repos';
       if(j.alerte)alertes.push(j.alerte)}
     return r});
+  // relais : si le remplaçant part avant l'arrivée du suivant (30 min maxi d'écart), le suivant arrive plus tôt
+  ag.filter(a=>a.remplace&&a.segs).forEach(rp=>{const fin=rp.segs[rp.segs.length-1][1];
+    const pres=t=>ag.some(b=>b.segs&&b.segs.some(x=>x[0]<=t&&t<x[1]));if(pres(fin))return;
+    const suiv=ag.filter(b=>b!==rp&&b.segs&&b.segs[0][0]>fin&&b.segs[0][0]-fin<=30).sort((x,y)=>x.segs[0][0]-y.segs[0][0])[0];
+    if(!suiv)return;const av=suiv.segs[0][0]-fin;suiv.segs=suiv.segs.map((x,k)=>k?x:[fin,x[1]]);suiv.seg=[fin,suiv.seg[1]];
+    suiv.note=(suiv.note?suiv.note+' · ':'')+'arrive '+av+' min plus tôt (relais)'});
   const couvert=new Set(ag.filter(a=>a.remplace).map(a=>a.remplace));
   manqueJour(S,s).filter(l=>!couvert.has(l)).forEach(l=>alertes.push(LNOM[l]+' sans personne'));
   return {s,agents:ag,alertes}}
