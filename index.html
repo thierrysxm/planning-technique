@@ -1298,7 +1298,7 @@ async function connecterServeur(){
   etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
   const diato=()=>api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
-  try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif')comptes()}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
+  try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif'){comptes();migrations()}}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
   if(!connecterServeur.t){
     connecterServeur.t=setInterval(()=>{const f=document.activeElement;if(!G&&!$('dlg').open&&!(f&&f.matches('input,select,textarea'))&&!document.hidden)d.charger().catch(()=>{})},20000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)d.charger().catch(()=>{})})}}
@@ -1359,6 +1359,17 @@ $('cdX').onclick=()=>$('calDlg').close();
 $('cdOk').onclick=async()=>{const type=document.querySelector('input[name=cdType]:checked').value,corps={type,du:CD,au:CD,motif:$('cdMot').value.trim()};
   if(type==='horaire'){corps.debut=$('cdDeb').value;corps.fin=$('cdFin').value;if(!corps.debut||!corps.fin||corps.fin<=corps.debut){toast('Indique l\'heure d\'arrivée et de départ');return}}
   try{await api('demande',corps);$('calDlg').close();toast('Demande envoyée au responsable');await db.charger(true)}catch(x){toast('Envoi impossible ('+x.code+')')}};
+
+/* ajouts ponctuels de données, faits une seule fois à la connexion du responsable */
+async function migrations(){
+  const faits=(S.config.migr||[]).slice();let chg=false;
+  if(!faits.includes('echange')){
+    if(!S.taches.some(t=>/change du matin/i.test(t.nom||''))){
+      const ord=Math.min(0,...S.taches.map(t=>t.ord||0))-1;
+      sauverT({id:'TECH0',ord,nom:'Échange du matin',jours:[true,true,true,true,true,true,true],duree:15,qui:'Tech',nb:'tous',prio:1,min:2,tot:'6:00',tard:'6:15',freq:'Chaque semaine',sem:''});
+      toast('Tâche « Échange du matin » ajoutée (onglet Tâches)')}
+    faits.push('echange');chg=true}
+  if(chg){S.config={...S.config,migr:faits};await ecrire(db.doc('config/main').set(S.config));inval();render()}}
 
 }
 </script>

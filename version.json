@@ -1,1 +1,1 @@
-{"version":"2026-12-31.17","fichiers":["index.html","api.php"],"notes":"Tâches : priorité, condition « si au moins X personnes », nombre « Tous »."}
+{"version":"2026-12-31.18","fichiers":["index.html","api.php"],"notes":"Ajoute automatiquement la tâche « Échange du matin » (6h00, tous les techs présents, si au moins 2)."}
