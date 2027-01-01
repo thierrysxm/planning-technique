@@ -1,1 +1,1 @@
-{"version":"2027-01-01.37","fichiers":["index.html","api.php"],"notes":"Vue Jour adaptée au téléphone : liste par agent avec onglets, couleurs des blocs ; la grille reste disponible."}
+{"version":"2027-01-01.38","fichiers":["index.html","api.php"],"notes":"Mon espace : demande de congé sur plusieurs jours en touchant le premier puis le dernier jour du calendrier."}

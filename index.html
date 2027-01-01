@@ -239,6 +239,8 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
+.calmode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff4d6;border:2px solid #e0a800;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-weight:600}
+.calmode[hidden]{display:none}#cal .pdeb{outline:3px solid #e0a800;outline-offset:-1px;box-shadow:inset 0 0 0 100px rgba(224,168,0,.25)}
 #cal .fe{background:#e4e0f5}#cal .ft{color:#5a3fa0!important;font-weight:700}
 .l1w{display:inline-block;color:#8a3b00;background:#ffe3c7;border-radius:6px;padding:0 6px;font-weight:600}
 #cal .cw{flex-direction:column}#cal .cw small{font-size:11px;font-weight:700;opacity:.8}#cal .cw1{background:#ffe3c7;color:#8a3b00}
@@ -289,7 +291,8 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <section id="v-moi" hidden>
 <h2>Mon espace – <span id="moiNom"></span></h2>
 <h3>Mon calendrier</h3>
-<div class="bar"><button id="calP" aria-label="Mois précédent">◀</button><strong id="calT"></strong><button id="calN" aria-label="Mois suivant">▶</button><span class="sp"></span><span id="calTot" class="pill"></span><button id="calPdf">Imprimer (PDF)</button></div>
+<div class="bar"><button id="calP" aria-label="Mois précédent">◀</button><strong id="calT"></strong><button id="calN" aria-label="Mois suivant">▶</button><span class="sp"></span><span id="calTot" class="pill"></span><button id="calPdf">Imprimer (PDF)</button><button id="calPer" class="ag main">📅 Congé sur plusieurs jours</button></div>
+<div id="calMode" class="calmode" hidden><span id="calModeT"></span><button id="calModeX">Annuler</button></div>
 <div id="cal"></div>
 <div id="calProch"></div>
 <h3>Faire une demande</h3>
@@ -418,8 +421,16 @@ dialog .bar{margin-top:14px}
 <label style="display:block;margin:6px 0"><input type="radio" name="cdType" value="horaire" checked> Je change mon horaire</label>
 <div id="cdH" class="bar" style="margin:4px 0 8px 24px"><label>Arrivée <input type="time" id="cdDeb"></label><label>Départ <input type="time" id="cdFin"></label></div>
 <label style="display:block;margin:6px 0"><input type="radio" name="cdType" value="conge"> Je serai absent ce jour</label>
+<label style="display:block;margin:6px 0"><input type="radio" name="cdType" value="plage"> Congé sur plusieurs jours à partir de ce jour <small class="note">(je touche ensuite le dernier jour)</small></label>
 <label style="display:block;margin:10px 0">Motif <input type="text" id="cdMot" maxlength="200" placeholder="RDV médical, congé, retard…" style="width:100%"></label>
 <div class="bar"><button class="main" id="cdOk">Envoyer la demande</button><button id="cdX">Fermer</button></div>
+<p class="note" style="margin:6px 0 0">La demande est envoyée au responsable, qui la valide ou la refuse.</p>
+</dialog>
+<dialog id="plDlg">
+<h3 id="plTitre" style="margin:0 0 6px"></h3>
+<p id="plInfo" class="note" style="margin:0 0 10px"></p>
+<label style="display:block;margin:10px 0">Motif <input type="text" id="plMot" maxlength="200" placeholder="Congés annuels, RTT…" style="width:100%"></label>
+<div class="bar"><button class="main" id="plOk">Envoyer la demande</button><button id="plRe">Changer les dates</button><button id="plX">Annuler</button></div>
 <p class="note" style="margin:6px 0 0">La demande est envoyée au responsable, qui la valide ou la refuse.</p>
 </dialog>
 <dialog id="vtDlg">
@@ -919,7 +930,7 @@ function renderCal(nom){
     if(wd(s)===0){const lg=(lignesDe(nom,s,s)[0]||{}).l||'';h+='<div class="cw'+(lg==='L1'?' cw1':'')+'" title="'+(LNOM[lg]||'')+'">S'+String(numSem(s)).padStart(2,'0')+(lg?'<small>'+esc(lg)+'</small>':'')+'</div>'}
     const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
     const clic=dans&&s>=debutDecompte()&&typeof api==='function';
-    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳<span> demande en attente</span></em>':'')+'</div>';
+    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(V.plage&&V.plage.du===s?' pdeb':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳<span> demande en attente</span></em>':'')+'</div>';
     if(wd(s)===6&&addD(s,1).slice(0,7)>V.cM)break}
   $('cal').innerHTML=h;$('calTot').textContent='Total du mois : '+dur(tot);
   // liste des 7 prochains jours (affichée sur téléphone)
@@ -1636,14 +1647,32 @@ function ouvrirJourAgent(d){
   $('cdTitre').textContent=titreJour(d).replace(/^./,c=>c.toUpperCase());
   $('cdPrevu').innerHTML=esc(a&&a.absent?'Prévu : absent ('+a.motif+')':a&&a.seg?'Prévu : '+horTxt(a.segs||[a.seg]):'Prévu : repos')+'<br>'+lignesTxt(S.moi,d,d);
   $('cdDeb').value=a&&a.seg?tm(a.seg[0]):'';$('cdFin').value=a&&a.seg?tm(a.seg[1]):'';$('cdMot').value='';
-  document.querySelector('input[name=cdType][value=horaire]').checked=true;$('cdH').hidden=false;
+  document.querySelector('input[name=cdType][value=horaire]').checked=true;$('cdH').hidden=false;$('cdOk').textContent='Envoyer la demande';
   $('calDlg').showModal()}
-$('cal').addEventListener('click',e=>{const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)});
+/* congé sur plusieurs jours : on touche le premier puis le dernier jour */
+function modePlage(){const P=V.plage;$('calMode').hidden=!P;if(!P){renderCal(S.moi);return}
+  $('calModeT').textContent=P.du?'Congé à partir du '+titreJour(P.du)+' : touche maintenant le dernier jour':'Touche le premier jour du congé';renderCal(S.moi)}
+function choisirJour(d){const P=V.plage;if(!P){ouvrirJourAgent(d);return}
+  if(!P.du){P.du=d;modePlage();return}
+  let du=P.du,au=d;if(au<du)[du,au]=[au,du];P.au=au;P.du=du;ouvrirPlage()}
+function ouvrirPlage(){const {du,au}=V.plage;
+  let trav=0;for(let s=du;s<=au;s=addD(s,1)){const a=plan(s).agents.find(x=>x.nom===S.moi);if(a&&a.seg&&!a.absent)trav++}
+  $('plTitre').textContent=du===au?'Congé le '+titreJour(du):'Congé du '+titreJour(du)+' au '+titreJour(au);
+  $('plInfo').innerHTML=nbJours(du,au)+' jour'+(nbJours(du,au)>1?'s':'')+' dont <b>'+trav+' jour'+(trav>1?'s':'')+' travaillé'+(trav>1?'s':'')+'</b><br>'+lignesTxt(S.moi,du,au);
+  $('plMot').value='';$('plDlg').showModal()}
+$('calPer').onclick=()=>{V.plage={du:null};modePlage()};
+$('calModeX').onclick=()=>{V.plage=null;modePlage()};
+$('plX').onclick=()=>{$('plDlg').close();V.plage=null;modePlage()};
+$('plRe').onclick=()=>{$('plDlg').close();V.plage={du:null};modePlage()};
+$('plOk').onclick=async()=>{const {du,au}=V.plage;
+  try{await api('demande',{type:'conge',du,au,motif:$('plMot').value.trim()});$('plDlg').close();V.plage=null;$('calMode').hidden=true;toast('Demande de congé envoyée au responsable');await db.charger(true)}catch(x){toast('Envoi impossible ('+x.code+')')}};
+$('cal').addEventListener('click',e=>{const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')choisirJour(c.dataset.d)});
 $('calProch').addEventListener('click',e=>{const c=e.target.closest('[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)});
-$('cal').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)}});
-document.querySelectorAll('input[name=cdType]').forEach(r=>r.onchange=()=>{$('cdH').hidden=document.querySelector('input[name=cdType]:checked').value!=='horaire'});
+$('cal').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')choisirJour(c.dataset.d)}});
+document.querySelectorAll('input[name=cdType]').forEach(r=>r.onchange=()=>{const t=document.querySelector('input[name=cdType]:checked').value;$('cdH').hidden=t!=='horaire';$('cdOk').textContent=t==='plage'?'Choisir le dernier jour':'Envoyer la demande'});
 $('cdX').onclick=()=>$('calDlg').close();
 $('cdOk').onclick=async()=>{const type=document.querySelector('input[name=cdType]:checked').value,corps={type,du:CD,au:CD,motif:$('cdMot').value.trim()};
+  if(type==='plage'){$('calDlg').close();V.plage={du:CD};modePlage();$('calMode').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(type==='horaire'){corps.debut=$('cdDeb').value;corps.fin=$('cdFin').value;if(!corps.debut||!corps.fin||corps.fin<=corps.debut){toast('Indique l\'heure d\'arrivée et de départ');return}}
   try{await api('demande',corps);$('calDlg').close();toast('Demande envoyée au responsable');await db.charger(true)}catch(x){toast('Envoi impossible ('+x.code+')')}};
 
