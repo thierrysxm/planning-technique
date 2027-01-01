@@ -307,7 +307,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 </section>
 <section id="v-semaine" hidden>
 <h2>Planning type des horaires</h2>
-<div class="bar"><span class="note">Une semaine par ligne. Chaque semaine, les techs passent à la ligne suivante (1 → 2 → 3 → 4 → 1). Pour changer un horaire : onglet Réglages.</span><span class="sp"></span><button id="impL">Imprimer le planning type</button></div>
+<div class="bar"><span class="note">Une semaine par ligne. Chaque semaine, les techs passent à la ligne suivante (1 → 2 → 3 → 4 → 1). Pour changer un horaire : onglet Réglages. Dans les totaux, le dimanche travaillé est majoré (1 h compte 1 h 15).</span><span class="sp"></span><button id="impL">Imprimer le planning type</button></div>
 <div class="scroll"><table class="wk" id="lignesT"></table></div>
 <h2>Qui est sur quelle ligne, sur 4 semaines</h2>
 <div class="bar"><button id="wprev">◀ 4 semaines</button><button id="wnext">4 semaines ▶</button><button id="impH">Imprimer ces 4 semaines</button><span class="note">Les horaires restent ceux de la ligne ; le nom à gauche change chaque semaine. Gris : la personne remplace une autre ligne. Contour rouge : ligne non couverte.</span></div>
@@ -489,6 +489,9 @@ function ligneBase(cfg,a,s){if(a.s1==='E')return 'E';const i=ROT.indexOf(a.s1);r
 function poste(cfg,l,s){return seg(((cfg.horaires||{})[l]||[])[wd(s)])}
 function postes(cfg,l,s){return segsOf(((cfg.horaires||{})[l]||[])[wd(s)])}
 
+/* dimanche travaillé : 1 h compte 1 h 15 (majoration réglable : config.majDim, en %) */
+function majDim(cfg){const v=+((cfg||{}).majDim??25);return isFinite(v)?v:25}
+function hCompte(cfg,s,T){return wd(s)===6&&T?Math.round(T*(1+majDim(cfg)/100)):T}
 /* ---------- jours fériés (France) : travaillés seulement en juillet et août ---------- */
 const memoF={};
 function feries(an){if(memoF[an])return memoF[an];
@@ -884,7 +887,7 @@ function heuresAgent(nom,an){
     const m=+s.slice(5,7)-1,a=plan(s).agents.find(x=>x.nom===nom);if(!a)continue;
     if(a.absent){const g=postes(cfg,a.base,s);if(g){mois[m].abs++;mois[m].habs+=travail(g);mois[m].motifs[a.motif]=(mois[m].motifs[a.motif]||0)+1}continue}
     if(!a.seg)continue;
-    const T=travail(a.segs||[a.seg]);mois[m].j++;if(s<=auj)mois[m].fait+=T;else mois[m].prev+=T;
+    const T=hCompte(cfg,s,travail(a.segs||[a.seg]));mois[m].j++;if(s<=auj)mois[m].fait+=T;else mois[m].prev+=T;
     const k=lundi(s);sem[k]=(sem[k]||0)+T}
   return {mois,sem}}
 function tableHeures(nom,an){
@@ -894,7 +897,7 @@ function tableHeures(nom,an){
     h+='<tr><td class="name">'+MOIS[i].replace(/^./,c=>c.toUpperCase())+'</td><td>'+(m.j||'')+'</td><td>'+(m.fait?dur(m.fait):'')+'</td><td>'+(m.prev?dur(m.prev):'')+'</td><td><b>'+(m.fait+m.prev?dur(m.fait+m.prev):'')+'</b></td><td>'+(m.abs||'')+'</td><td>'+(m.habs?dur(m.habs):'')+'</td><td>'+esc(Object.entries(m.motifs).map(([k,v])=>k+' ('+v+')').join(', '))+'</td></tr>'});
   h+='<tr class="tot"><td class="name">Année '+an+'</td><td>'+t.j+'</td><td>'+dur(t.fait)+'</td><td>'+dur(t.prev)+'</td><td><b>'+dur(t.fait+t.prev)+'</b></td><td>'+t.abs+'</td><td>'+dur(t.habs)+'</td><td></td></tr></table></div>';
   const ks=Object.keys(sem).sort(),nb=ks.length,moy=nb?(t.fait+t.prev)/nb:0;
-  h+='<p class="note">Moyenne par semaine travaillée : <b>'+dur(Math.round(moy))+'</b> sur '+nb+' semaines'+(debutDecompte()>an+'-01-01'?' (depuis le '+dfr(debutDecompte())+', début du décompte)':'')+'. Les heures « faites » vont jusqu\'à aujourd\'hui, les heures « prévues » viennent du planning (rotation, congés et horaires modifiés déjà saisis).</p>';
+  h+='<p class="note">Moyenne par semaine travaillée : <b>'+dur(Math.round(moy))+'</b> sur '+nb+' semaines'+(debutDecompte()>an+'-01-01'?' (depuis le '+dfr(debutDecompte())+', début du décompte)':'')+'. Les heures « faites » vont jusqu\'à aujourd\'hui, les heures « prévues » viennent du planning (rotation, congés et horaires modifiés déjà saisis). Le dimanche, 1 h travaillée compte '+dur(60+Math.round(60*majDim(S.config)/100))+'.</p>';
   h+='<div class="semh">'+ks.map(k=>{const v=sem[k],c=v>37*60?'hi':v<33*60?'lo':'ok';return '<button type="button" class="'+c+'" data-sw="'+k+'" data-nom="'+esc(nom)+'" title="Voir la semaine du '+dfr(k)+'"><b>S'+String(numSem(k)).padStart(2,'0')+'</b>'+dur(v)+'</button>'}).join('')+'</div>';
   return h}
 function renderHeures(){
@@ -935,7 +938,7 @@ function renderCal(nom){
     if(!a||s<debutDecompte()){c='x';t=''}
     else if(a.ferie){c='x fe';t='Férié<small>'+esc(a.ferie)+'</small>'}
     else if(a.absent){c='x';t=a.motif}
-    else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=(ferie(s)?'<small class="ft">férié</small>':'')+hhCal(a.segs||[a.seg])+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
+    else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]),TC=hCompte(S.config,s,T);if(dans)tot+=TC;t=(ferie(s)?'<small class="ft">férié</small>':'')+hhCal(a.segs||[a.seg])+'<small>'+dur(T)+(TC>T?' → '+dur(TC):'')+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
     if(wd(s)===0){const lg=(lignesDe(nom,s,s)[0]||{}).l||'';h+='<div class="cw'+(lg==='L1'?' cw1':'')+'" title="'+(LNOM[lg]||'')+'">S'+String(numSem(s)).padStart(2,'0')+(lg?'<small>'+esc(lg)+'</small>':'')+'</div>'}
     const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
     const clic=dans&&s>=debutDecompte()&&typeof api==='function';
@@ -1225,9 +1228,9 @@ function renderSemaine(){
     h+='<div class="scroll"><table class="wk"><caption><b class="sn">S'+String(numSem(l0)).padStart(2,'0')+'</b> Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear()+' · semaine '+cycleSem(S.config,l0)+' du cycle</caption><tr><th class="name">Ligne</th>'+jours.map(s=>'<th><a href="#jour" data-go="'+s+'">'+JOURS[wd(s)]+' '+toD(s).getDate()+'</a></th>').join('')+'<th>Total</th></tr>';
     LIGNES.forEach(l=>{
       const tit=p0.agents.find(a=>a.base===l);let tot=0;
-      h+='<tr><td class="name"><span style="font-size:18px">'+esc(tit?tit.nom:'—')+'</span><br><small style="color:var(--mute);font-weight:400">'+(l==='E'?'Entretien':LNOM[l])+'</small></td>'+jours.map(s=>{const c=celluleLigne(l,s);tot+=c.T||0;
+      h+='<tr><td class="name"><span style="font-size:18px">'+esc(tit?tit.nom:'—')+'</span><br><small style="color:var(--mute);font-weight:400">'+(l==='E'?'Entretien':LNOM[l])+'</small></td>'+jours.map(s=>{const c=celluleLigne(l,s);tot+=hCompte(S.config,s,c.T||0);
         const main=c.seg&&c.seg.length===1?fmt(c.seg[0][0])+'<br>'+fmt(c.seg[0][1]):esc(c.t[0]).replace(/ \/ /g,'<br>');
-        return '<td class="'+c.k+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
+        return '<td class="'+c.k+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(hCompte(S.config,s,c.T)>c.T?' → '+dur(hCompte(S.config,s,c.T)):'')+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
     h+='</table></div>'}
   $('semaines').innerHTML=h}
 
@@ -1298,7 +1301,7 @@ function sauverReglages(){
 function ouvrirSemAgent(l0,nom){let tot=0;
   const L=[0,1,2,3,4,5,6].map(i=>{const s=addD(l0,i),a=plan(s).agents.find(x=>x.nom===nom);let c='r',t='Repos',d='';
     if(!a){c='x';t='—'}else if(a.ferie){c='x';t='Férié · '+esc(a.ferie)}else if(a.absent){c='x';t=esc(a.motif||'Absent')}
-    else if(a.seg){const T=travail(a.segs||[a.seg]);tot+=T;c=a.seg[0]<720?'m':'a';t=horTxt(a.segs||[a.seg])+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+(a.note?' · '+esc(a.note):'');d=dur(T)}
+    else if(a.seg){const T=travail(a.segs||[a.seg]),TC=hCompte(S.config,s,T);tot+=TC;c=a.seg[0]<720?'m':'a';t=horTxt(a.segs||[a.seg])+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+(a.note?' · '+esc(a.note):'');d=TC>T?dur(T)+'<br><small>compte '+dur(TC)+'</small>':dur(T)}
     return '<div class="swj '+c+'"><b>'+JOURS[i]+' '+toD(s).getDate()+'</b><span>'+t+'</span><em>'+d+'</em></div>'}).join('');
   const lg=(lignesDe(nom,l0,l0)[0]||{}).l;
   $('swTitre').textContent=nom+' · S'+String(numSem(l0)).padStart(2,'0')+' – semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()];
@@ -1510,7 +1513,7 @@ function pageHoraires(doc,w0){
       const y=hy+7+r*rh,tit=p0.agents.find(a=>a.base===l);let x=x0,tot=0;doc.setDrawColor(190);
       doc.setTextColor(20);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.rect(x,y,cw[0],rh);doc.text(txt(tit?tit.nom:'-'),x+2,y+6);
       doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text(l==='E'?'Entretien':LNOM[l],x+2,y+11);x+=cw[0];
-      jours.forEach((s,i)=>{const c=celluleLigne(l,s);tot+=c.T||0;
+      jours.forEach((s,i)=>{const c=celluleLigne(l,s);tot+=hCompte(S.config,s,c.T||0);
         doc.setFillColor(...COL[c.k]);doc.rect(x,y,cw[i+1],rh,'FD');
         doc.setFont('helvetica','bold');doc.setFontSize(c.t[0].length>14?7.5:9);doc.text(txt(c.t[0]),x+2,y+5.5);
         const sub=(c.T?dur(c.T):'')+(c.t[1]?(c.T?' · ':'')+c.t[1]:'');
@@ -1530,7 +1533,7 @@ function pageCalendrier(doc,nom,ym){
     doc.setFillColor(212,238,246);doc.rect(x0,y,wS,rh,'F');doc.setTextColor(11,61,92);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('S'+String(numSem(l)).padStart(2,'0'),x0+2,y+rh/2+1.5);
     for(let i=0;i<7;i++){const s=addD(l,i),x=x0+wS+i*wD,dans=s.slice(0,7)===ym;
       const a=dans&&s>=debutDecompte()?plan(s).agents.find(q=>q.nom===nom):null;let k='x',t=[];
-      if(a){if(a.absent){t=[a.motif]}else if(a.seg){k=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);tot+=T;t=[...(a.segs||[a.seg]).map(g=>fmt(g[0])+' – '+fmt(g[1])),dur(T)+(a.perso?' (modifié)':'')]}else{k='r';t=['Repos']}}
+      if(a){if(a.absent){t=[a.motif]}else if(a.seg){k=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]),TC=hCompte(S.config,s,T);tot+=TC;t=[...(a.segs||[a.seg]).map(g=>fmt(g[0])+' – '+fmt(g[1])),dur(T)+(TC>T?' (compte '+dur(TC)+')':'')+(a.perso?' (modifié)':'')]}else{k='r';t=['Repos']}}
       doc.setFillColor(...(dans?COL[k]:[245,245,245]));doc.setDrawColor(255);doc.rect(x,y,wD,rh,'FD');
       doc.setTextColor(dans?20:170);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(String(toD(s).getDate()),x+2,y+5);
       doc.setFont('helvetica','normal');doc.setFontSize(9);t.forEach((l2,n)=>doc.text(txt(l2),x+2,y+10+n*4.3))}});
