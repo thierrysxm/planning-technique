@@ -273,8 +273,11 @@ body[data-role=agent] .noag{display:none!important}
 #moiH .hr{font-size:14px}
 }
 .semh{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px;margin:6px 0 16px}
-.semh span{border-radius:6px;padding:4px 6px;font-size:13px;background:var(--matin)}
-.semh span b{display:block;font-size:11px;color:var(--mute)}.semh .hi{background:#ffd3a8}.semh .lo{background:var(--aprem)}
+.semh button{border-radius:6px;padding:4px 6px;font-size:13px;background:var(--matin);border:1px solid transparent;text-align:left;min-height:0;color:var(--ink);cursor:pointer;font-weight:400}
+.semh button:hover{border-color:var(--deep)}
+.semh button b{display:block;font-size:11px;color:var(--mute)}
+.swj{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:center;padding:7px 10px;border-radius:8px;margin-bottom:4px;background:var(--abs);font-size:14px}
+.swj.m{background:var(--matin)}.swj.a{background:var(--aprem)}.swj.r{background:var(--repos)}.swj em{font-style:normal;font-weight:700}.semh .hi{background:#ffd3a8}.semh .lo{background:var(--aprem)}
 tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decoration:line-through}
 </style>
 <section id="v-heures" hidden>
@@ -432,6 +435,12 @@ dialog .bar{margin-top:14px}
 <label style="display:block;margin:10px 0">Motif <input type="text" id="plMot" maxlength="200" placeholder="Congés annuels, RTT…" style="width:100%"></label>
 <div class="bar"><button class="main" id="plOk">Envoyer la demande</button><button id="plRe">Changer les dates</button><button id="plX">Annuler</button></div>
 <p class="note" style="margin:6px 0 0">La demande est envoyée au responsable, qui la valide ou la refuse.</p>
+</dialog>
+<dialog id="swDlg">
+<h3 id="swTitre" style="margin:0 0 4px"></h3>
+<p id="swInfo" class="note" style="margin:0 0 10px"></p>
+<div id="swL"></div>
+<div class="bar"><button class="main" id="swVoir">Voir la semaine dans le planning</button><button id="swX">Fermer</button></div>
 </dialog>
 <dialog id="vtDlg">
 <h3 id="vtTitre" style="margin:0 0 6px"></h3>
@@ -886,7 +895,7 @@ function tableHeures(nom,an){
   h+='<tr class="tot"><td class="name">Année '+an+'</td><td>'+t.j+'</td><td>'+dur(t.fait)+'</td><td>'+dur(t.prev)+'</td><td><b>'+dur(t.fait+t.prev)+'</b></td><td>'+t.abs+'</td><td>'+dur(t.habs)+'</td><td></td></tr></table></div>';
   const ks=Object.keys(sem).sort(),nb=ks.length,moy=nb?(t.fait+t.prev)/nb:0;
   h+='<p class="note">Moyenne par semaine travaillée : <b>'+dur(Math.round(moy))+'</b> sur '+nb+' semaines'+(debutDecompte()>an+'-01-01'?' (depuis le '+dfr(debutDecompte())+', début du décompte)':'')+'. Les heures « faites » vont jusqu\'à aujourd\'hui, les heures « prévues » viennent du planning (rotation, congés et horaires modifiés déjà saisis).</p>';
-  h+='<div class="semh">'+ks.map(k=>{const v=sem[k],c=v>37*60?'hi':v<33*60?'lo':'ok';return '<span class="'+c+'" title="Semaine du '+dfr(k)+'"><b>S'+String(numSem(k)).padStart(2,'0')+'</b>'+dur(v)+'</span>'}).join('')+'</div>';
+  h+='<div class="semh">'+ks.map(k=>{const v=sem[k],c=v>37*60?'hi':v<33*60?'lo':'ok';return '<button type="button" class="'+c+'" data-sw="'+k+'" data-nom="'+esc(nom)+'" title="Voir la semaine du '+dfr(k)+'"><b>S'+String(numSem(k)).padStart(2,'0')+'</b>'+dur(v)+'</button>'}).join('')+'</div>';
   return h}
 function renderHeures(){
   const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom);
@@ -1285,6 +1294,19 @@ function sauverReglages(){
   S.config=c;inval();render(true);if(db)ecrire(db.doc('config/main').set(c));toast('Réglages enregistrés')}
 
 /* ---------- rendu et navigation ---------- */
+/* détail d'une semaine d'un agent (clic sur une case du récapitulatif des heures) */
+function ouvrirSemAgent(l0,nom){let tot=0;
+  const L=[0,1,2,3,4,5,6].map(i=>{const s=addD(l0,i),a=plan(s).agents.find(x=>x.nom===nom);let c='r',t='Repos',d='';
+    if(!a){c='x';t='—'}else if(a.ferie){c='x';t='Férié · '+esc(a.ferie)}else if(a.absent){c='x';t=esc(a.motif||'Absent')}
+    else if(a.seg){const T=travail(a.segs||[a.seg]);tot+=T;c=a.seg[0]<720?'m':'a';t=horTxt(a.segs||[a.seg])+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+(a.note?' · '+esc(a.note):'');d=dur(T)}
+    return '<div class="swj '+c+'"><b>'+JOURS[i]+' '+toD(s).getDate()+'</b><span>'+t+'</span><em>'+d+'</em></div>'}).join('');
+  const lg=(lignesDe(nom,l0,l0)[0]||{}).l;
+  $('swTitre').textContent=nom+' · S'+String(numSem(l0)).padStart(2,'0')+' – semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()];
+  $('swInfo').textContent=(lg?LNOM[lg]+' · ':'')+'Total : '+dur(tot);
+  $('swL').innerHTML=L;$('swDlg').dataset.l0=l0;$('swDlg').showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('.semh [data-sw]');if(b)ouvrirSemAgent(b.dataset.sw,b.dataset.nom)});
+$('swX').onclick=()=>$('swDlg').close();
+$('swVoir').onclick=()=>{const l0=$('swDlg').dataset.l0;$('swDlg').close();V.h0=l0;V.date=l0;location.hash='hebdo';render()};
 const VUES=['moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
 function render(force){
   document.documentElement.style.setProperty('--ppm',V.ppm+'px');
