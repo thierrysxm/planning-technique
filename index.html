@@ -227,7 +227,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <label class="gl">Lieu / équipement <input id="gLieu" maxlength="120" placeholder="Ex. : douche vestiaire hommes, projecteur du bassin sportif"></label>
 <label>Depuis quand ? <select id="gDepuis"><option>Aujourd’hui</option><option>Quelques jours</option><option>Plus d’une semaine</option><option>Plus d’un mois</option><option>Depuis longtemps (revient souvent)</option></select></label>
 <label class="chk"><input type="checkbox" id="gUrg"> Urgent : sécurité des baigneurs ou du personnel</label>
-<label class="gl">Détail du problème <textarea id="gDet" rows="4" maxlength="2000" placeholder="Ce que vous avez constaté, quand, ce qui a déjà été essayé…"></textarea></label>
+<label class="gl"><span>Détail du problème <button id="gMic" class="mic" type="button">🎤 Dicter</button></span> <textarea id="gDet" rows="4" maxlength="2000" placeholder="Ce que vous avez constaté, quand, ce qui a déjà été essayé…"></textarea></label>
 <button class="main" id="gEnv">Envoyer le signalement</button>
 </div>
 <div class="bar" style="margin-top:14px"><h3 style="margin:0">Suivi des signalements</h3><span class="sp"></span><button id="gTous"></button></div>
@@ -241,6 +241,8 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <label>Durée (min) <input type="number" id="wDur" min="15" step="15" value="60" style="width:90px"></label>
 <label>Pour le <input type="date" id="wVoulu"></label>
 <button class="main" id="wAdd">Ajouter le travail</button>
+<button id="wMic" class="mic" type="button">🎤 Dicter</button>
+<p id="wDit" class="dit" hidden></p>
 </div>
 <p class="note">Chaque travail ajouté apparaît dans la colonne <b>Blocs</b> des vues Jour et Semaine (« Travaux à placer ») : fais-le glisser sur la journée voulue. Une fois posé, il est suivi ici ; marque-le « Fait » ici ou en touchant le bloc.</p>
 <div class="scroll"><table class="tt" id="wt"></table></div>
@@ -271,7 +273,10 @@ body[data-role=agent] .noag{display:none!important}
 .gform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.gform .gl{grid-column:1/-1}
 .gform .chk{flex-direction:row;align-items:center;gap:8px;font-weight:400}.gform input,.gform select,.gform textarea{font:inherit;min-height:40px;width:100%;box-sizing:border-box}
 .gform .chk input{width:auto;min-height:0}.gform label>select+input{margin-top:6px}.gform [hidden]{display:none!important}.gform textarea{min-height:90px}
-.wform{grid-template-columns:2fr 2fr auto auto auto}
+.wform{grid-template-columns:2fr 2fr auto auto auto auto}
+.mic{min-height:40px;border-radius:999px;padding:0 14px;font-weight:600}.mic.ecoute{background:#c62828;color:#fff;border-color:#c62828;animation:puls 1.2s infinite}
+@keyframes puls{50%{opacity:.7}}.dit{grid-column:1/-1;margin:0;background:#eef5fb;border-radius:8px;padding:8px 10px;font-size:14px}
+.gform .gl>span{display:flex;align-items:center;gap:10px}.gform .gl .mic{min-height:32px;font-size:13px}
 body[data-role=lecture] #gF,.ro #wF{display:none}
 body[data-role=mns] #nav a:not([href="#signal"]){display:none}
 .sig{background:var(--card);border:1px solid var(--line);border-left:6px solid #e0a800;border-radius:10px;padding:10px 12px;margin:0 0 10px}
@@ -283,7 +288,7 @@ body[data-role=mns] #nav a:not([href="#signal"]){display:none}
 .siga{margin-top:6px}.siga label{display:flex;align-items:center;gap:6px;font-size:14px}
 .sgo{color:#8a5a00}#wt .wst-fait{opacity:.6}#wt .wst-np td:nth-child(4){color:var(--bad);font-weight:600}
 .palh{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px}
-@media(max-width:640px){.wform{grid-template-columns:1fr}.sigh{font-size:15px}}
+@media(max-width:640px){.wform{grid-template-columns:1fr}#wMic{order:-1;min-height:48px;font-size:16px}.sigh{font-size:15px}}
 
 .calmode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff4d6;border:2px solid #e0a800;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-weight:600}
 .calmode[hidden]{display:none}#cal .pdeb{outline:3px solid #e0a800;outline-offset:-1px;box-shadow:inset 0 0 0 100px rgba(224,168,0,.25)}
@@ -1674,10 +1679,61 @@ $('impL').onclick=()=>faireLePdf('Planning_type_horaires.pdf',doc=>pageLignes(do
 $('impH').onclick=()=>{const w0=V.w0||lundi(V.date);faireLePdf('Horaires_'+w0+'.pdf',doc=>pageHoraires(doc,w0))};
 
 
+/* ---------- dictée : « on doit changer la pompe le 5 juillet, il faudra une heure » ---------- */
+const NBM={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,'quarante-cinq':45,'quarante cinq':45,premier:1,'1er':1};
+const MOISN=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function lireTravail(texte,auj){
+  auj=auj||iso(new Date());let t=' '+texte.toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim()+' ',date='',duree=0;
+  const n=x=>x==null?NaN:/^\d+$/.test(x)?+x:(NBM[x]??NaN);
+  const ote=m=>{t=t.replace(m,' ')};
+  const sansAcc=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const mot='(\\d{1,2}|1er|premier|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante(?:[ -]cinq)?)';
+  // date : « le 5 juillet (2027) », « 05/07 », « demain », « lundi (prochain) »
+  let m=t.match(new RegExp('(?:le |pour le |au |du )?'+mot+' ('+MOISN.join('|')+'|fevrier|aout|decembre)(?: (\\d{4}))?','i'));
+  if(m){const j=n(m[1]),mo=MOISN.map(sansAcc).indexOf(sansAcc(m[2]));if(j>0&&mo>=0){let an=m[3]?+m[3]:+auj.slice(0,4);let d=an+'-'+String(mo+1).padStart(2,'0')+'-'+String(j).padStart(2,'0');if(!m[3]&&d<auj)d=(an+1)+d.slice(4);date=d;ote(m[0])}}
+  if(!date){m=t.match(/(?:le |pour le )?(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?/);if(m){let an=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):+auj.slice(0,4);let d=an+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(!m[3]&&d<auj)d=(an+1)+d.slice(4);date=d;ote(m[0])}}
+  if(!date){m=t.match(/(?:pour )?(après-demain|apres-demain|après demain|demain|aujourd'hui)/);if(m){date=addD(auj,m[1].startsWith('aujourd')?0:m[1].includes('demain')&&m[1].length>6?2:1);ote(m[0])}}
+  if(!date){const J=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];m=t.match(/(?:le |ce |pour )?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( prochain)?/);
+    if(m){let k=(J.indexOf(m[1])-wd(auj)+7)%7||7;date=addD(auj,k);ote(m[0])}}
+  // durée : « une heure (et demie) », « 1h30 », « 2 heures 15 », « 45 minutes », « une demi-heure », « une demi-journée »
+  m=t.match(/une demi[- ]journ[ée]e/);if(m){duree=210;ote(m[0])}
+  if(!duree){m=t.match(/une demi[- ]heure/);if(m){duree=30;ote(m[0])}}
+  if(!duree){m=t.match(new RegExp(mot+' ?(?:heures?|h)(?: et demie| ?(\\d{1,2}|quinze|trente|quarante(?:[ -]cinq)?)(?: minutes?)?)?'));
+    if(m&&n(m[1])>0){duree=n(m[1])*60+(m[0].includes('demie')?30:m[2]?n(m[2])||0:0);ote(m[0])}}
+  if(!duree){m=t.match(new RegExp(mot+' ?(?:minutes?|min)'));if(m&&n(m[1])>0){duree=n(m[1]);ote(m[0])}}
+  if(!duree){m=t.match(/(?:toute la|une) journ[ée]e/);if(m){duree=420;ote(m[0])}}
+  // nettoyage de la phrase pour garder le travail
+  const bruit=[/\b(et )?(nous|on) (aurons|aura|auront|va avoir|allons avoir) besoin d'?(e )?/g,/(^|\s)(et )?(il|ça|ca|cela) (faudra|faut|va prendre|prendra|durera|dure)(?=\s|$)/g,/\b(nous )?(avons|aurons) besoin d'?(e )?/g,/\bpendant\b/g,/\benviron\b/g,/(^|\s)à peu près(?=\s|$)/g,/\bdurée\b/g,/(^|\s)ça va prendre(?=\s|$)/g];
+  bruit.forEach(r=>t=t.replace(r,' '));
+  t=t.replace(/^\s*(alors|donc|euh|bon|ok|okay)\b/,' ').replace(/^\s*(il faut|il faudra|on doit|on devra|on va|faut|nous devons|nous allons|je dois|prévoir de|prevoir de|prévoir|penser à|penser a)\b/,' ');
+  t=t.replace(/\s+([,.;])/g,'$1').replace(/\s+/g,' ').replace(/^[\s,.;]+|[\s,.;]+$/g,'').replace(/\s+(le|la|de|d'|pour|et|à|a|au)$/g,'').replace(/\s+(le|la|de|pour|et|à|a|au)$/g,'').trim();
+  const nom=t?t[0].toUpperCase()+t.slice(1):'';
+  return {nom,date,duree}}
+
+/* micro (reconnaissance vocale du navigateur) */
+const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+function dicter(btn,fin,enCours){
+  if(!SRec){toast('Dictée non disponible sur ce navigateur : utilise le micro du clavier');return}
+  if(btn._r){btn._r.stop();return}
+  const r=new SRec();r.lang='fr-FR';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;btn._r=r;
+  const t0=btn.textContent;btn.textContent='⏺ J’écoute… (toucher pour arrêter)';btn.classList.add('ecoute');let txt='';
+  r.onresult=e=>{txt=[...e.results].map(x=>x[0].transcript).join(' ');if(enCours)enCours(txt)};
+  r.onerror=e=>{toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Micro refusé : autorise-le dans le navigateur':e.error==='no-speech'?'Je n’ai rien entendu':'Dictée interrompue ('+e.error+')')};
+  r.onend=()=>{btn._r=null;btn.textContent=t0;btn.classList.remove('ecoute');if(txt.trim())fin(txt.trim())};
+  try{r.start()}catch(e){btn._r=null;btn.textContent=t0;btn.classList.remove('ecoute')}}
+function appliquerPhrase(txt){const r=lireTravail(txt);
+  $('wNom').value=r.nom||txt;if(r.date)$('wVoulu').value=r.date;if(r.duree)$('wDur').value=r.duree;
+  $('wDit').innerHTML='🎤 « '+esc(txt)+' »<br>J’ai compris : <b>'+esc(r.nom||txt)+'</b>'+(r.date?' · le <b>'+JOURS[wd(r.date)].toLowerCase()+' '+dfr(r.date)+'</b>':' · <i>pas de date</i>')+(r.duree?' · <b>'+dur(r.duree)+'</b>':' · <i>durée non précisée</i>')+'. Vérifie puis clique « Ajouter le travail ».';
+  $('wDit').hidden=false}
+$('wMic').onclick=()=>dicter($('wMic'),appliquerPhrase,t=>{$('wDit').hidden=false;$('wDit').textContent='🎤 '+t});
+/* phrase tapée ou dictée avec le micro du clavier : on récupère aussi la date et la durée */
+$('wNom').addEventListener('change',()=>{const v=$('wNom').value.trim();if(!v)return;const r=lireTravail(v);if((r.date&&!$('wVoulu').value)||(r.duree&&r.nom!==v))appliquerPhrase(v)});
+$('gMic').onclick=()=>{const d=$('gDet'),base=d.value?d.value.replace(/\s*$/,' '):'';dicter($('gMic'),t=>{d.value=base+t},t=>{d.value=base+t})};
+if(!SRec){$('wMic').title='Dictée non disponible sur ce navigateur';$('gMic').hidden=true}
 /* ---------- travaux à faire : boutons ---------- */
 $('wAdd').onclick=()=>{const nom=$('wNom').value.trim();if(!nom){toast('Indique le travail');$('wNom').focus();return}
   ajouterTravail({nom,detail:$('wDet').value.trim(),duree:Math.max(15,+$('wDur').value||60),voulu:$('wVoulu').value||''});
-  $('wNom').value='';$('wDet').value='';$('wVoulu').value='';toast('Travail ajouté : il est dans la colonne Blocs (vue Jour ou Semaine)')};
+  $('wNom').value='';$('wDet').value='';$('wVoulu').value='';$('wDur').value=60;$('wDit').hidden=true;toast('Travail ajouté : il est dans la colonne Blocs (vue Jour ou Semaine)')};
 $('wTous').onclick=()=>{V.wTous=!V.wTous;renderListeTravaux()};
 function faitTravail(id,oui){const w=travW(id);if(!w)return;const e=etatTravail(w),auj=iso(new Date());
   if(e.pose&&!e.pose.np)modifierDate(e.pose.s,d=>{const x=d.items.find(y=>y.id===e.pose.x.id);if(x){x.fait=oui;if(oui)x.trav=true}});

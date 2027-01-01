@@ -1,1 +1,1 @@
-{"version":"2027-01-01.42","fichiers":["index.html","api.php"],"notes":"Signalements : les MNS choisissent leur nom dans une liste (Réglages > Noms des MNS). Correctif : l enregistrement des Réglages ne perd plus les autres paramètres."}
+{"version":"2027-01-01.43","fichiers":["index.html","api.php"],"notes":"Dictée : créer un travail en parlant (travail, date et durée compris), et dicter le détail d un signalement."}
