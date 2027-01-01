@@ -274,7 +274,7 @@ body[data-role=agent] .noag{display:none!important}
 .gform{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
 .gform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.gform .gl{grid-column:1/-1}
 .gform .chk{flex-direction:row;align-items:center;gap:8px;font-weight:400}.gform input,.gform select,.gform textarea{font:inherit;min-height:40px;width:100%;box-sizing:border-box}
-.gform .chk input{width:auto;min-height:0}.gform label>select+input{margin-top:6px}.gform [hidden]{display:none!important}.gform textarea{min-height:90px}
+.gform .chk input{width:auto;min-height:0}.gform input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;background:#fff}.gform label{min-width:0}.gform label>select+input{margin-top:6px}.gform [hidden]{display:none!important}.gform textarea{min-height:90px}
 .wform{grid-template-columns:2fr 2fr auto auto auto auto}
 .mic{min-height:40px;border-radius:999px;padding:0 14px;font-weight:600}.mic.ecoute{background:#c62828;color:#fff;border-color:#c62828;animation:puls 1.2s infinite}
 @keyframes puls{50%{opacity:.7}}.dit{grid-column:1/-1;margin:0;background:#eef5fb;border-radius:8px;padding:8px 10px;font-size:14px}
@@ -1716,7 +1716,8 @@ function lireTravail(texte,auj){
 /* micro (reconnaissance vocale du navigateur) */
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 function dicter(btn,fin,enCours){
-  if(!SRec){toast('Dictée non disponible sur ce navigateur : utilise le micro du clavier');return}
+  if(!SRec){const c=btn.dataset.champ&&$(btn.dataset.champ);if(c){c.focus();c.scrollIntoView({block:'center'})}
+    toast('Touche le micro 🎙 du clavier pour dicter, puis sors de la case : je remplis le reste');return}
   if(btn._r){btn._r.stop();return}
   const r=new SRec();r.lang='fr-FR';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;btn._r=r;
   const t0=btn.innerHTML;btn.textContent='⏺ J’écoute… (toucher pour arrêter)';btn.classList.add('ecoute');let txt='';
@@ -1732,7 +1733,7 @@ $('wMic').onclick=()=>dicter($('wMic'),appliquerPhrase,t=>{$('wDit').hidden=fals
 /* phrase tapée ou dictée avec le micro du clavier : on récupère aussi la date et la durée */
 $('wNom').addEventListener('change',()=>{const v=$('wNom').value.trim();if(!v)return;const r=lireTravail(v);if((r.date&&!$('wVoulu').value)||(r.duree&&r.nom!==v))appliquerPhrase(v)});
 $('gMic').onclick=()=>{const d=$('gDet'),base=d.value?d.value.replace(/\s*$/,' '):'';dicter($('gMic'),t=>{d.value=base+t},t=>{d.value=base+t})};
-if(!SRec){$('wMic').title='Dictée non disponible sur ce navigateur';$('gMic').hidden=true}
+$('wMic').dataset.champ='wNom';$('gMic').dataset.champ='gDet';
 /* ---------- dictée d'un signalement : « la douche 3 du vestiaire hommes coule depuis une semaine, c'est urgent » ---------- */
 const LIEUX='carreaux|carreau|carrelages?|chronomètres?|tableaux? d\'affichage|pompes?|vannes?|douches?|vestiaires?|bassins?|pataugeoire|patau|toboggans?|sauna|hammam|jacuzzi|spa|balnéo|casiers?|cabines?|portes?|portiques?|tourniquets?|lumières?|éclairages?|projecteurs?|néons?|spots?|robinets?|lavabos?|toilettes|wc|urinoirs?|sèche[- ]cheveux|sèche[- ]mains|chasses? d\'eau|plongeoirs?|plots?|lignes? d\'eau|enrouleurs?|échelles?|escaliers?|rampes?|grilles?|goulottes?|plages?|pédiluves?|infirmerie|hall|accueil|bureau|local|chauffage|radiateurs?|climatisation|ventilation|vmc|horloges?|chronos?|haut[- ]parleurs?|sono|alarme|caméras?|fenêtres?|vitres?|baies?|stores?|bancs?|chaises?|transats?|matériel|frites|planches';
 function lireSignal(texte){
@@ -1757,7 +1758,13 @@ function appliquerSignal(txt){const r=lireSignal(txt);
   $('gDet').value=($('gDet').value?$('gDet').value.replace(/\s*$/,' '):'')+r.detail;
   $('gDit').innerHTML='🎤 J’ai compris :'+(r.lieu?' lieu <b>'+esc(r.lieu)+'</b> ·':' <i>lieu non trouvé, à compléter</i> ·')+(r.depuis?' depuis : <b>'+esc(r.depuis)+'</b>':' <i>depuis quand ? à choisir</i>')+(r.urgent?' · <b style="color:var(--bad)">urgent</b>':'')+'. Vérifie puis clique « Envoyer le signalement ».';$('gDit').hidden=false}
 $('gMicAll').onclick=()=>dicter($('gMicAll'),appliquerSignal,t=>{$('gDit').hidden=false;$('gDit').textContent='🎤 '+t});
-if(!SRec)$('gMicAll').hidden=true;
+$('gMicAll').dataset.champ='gDet';
+/* texte dicté avec le micro du clavier dans « Détail » : on remplit le lieu, depuis quand et l'urgence s'ils sont vides */
+$('gDet').addEventListener('change',()=>{const v=$('gDet').value.trim();if(!v)return;const r=lireSignal(v);let ch=[];
+  if(r.lieu&&!$('gLieu').value){$('gLieu').value=r.lieu;ch.push('lieu <b>'+esc(r.lieu)+'</b>')}
+  if(r.depuis&&$('gDepuis').selectedIndex===0&&r.depuis!==DEPUIS[0]){$('gDepuis').value=r.depuis;ch.push('depuis : <b>'+esc(r.depuis)+'</b>')}
+  if(r.urgent&&!$('gUrg').checked){$('gUrg').checked=true;ch.push('<b style="color:var(--bad)">urgent</b>')}
+  if(ch.length){$('gDit').innerHTML='J’ai rempli : '+ch.join(' · ')+'. Vérifie puis clique « Envoyer le signalement ».';$('gDit').hidden=false}});
 /* ---------- travaux à faire : boutons ---------- */
 $('wAdd').onclick=()=>{const nom=$('wNom').value.trim();if(!nom){toast('Indique le travail');$('wNom').focus();return}
   ajouterTravail({nom,detail:$('wDet').value.trim(),duree:Math.max(15,+$('wDur').value||60),voulu:$('wVoulu').value||''});

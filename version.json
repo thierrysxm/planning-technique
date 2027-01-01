@@ -1,1 +1,1 @@
-{"version":"2027-01-01.45","fichiers":["index.html","api.php"],"notes":"Écran de connexion : indique qu il sert aussi aux maîtres-nageurs."}
+{"version":"2027-01-01.46","fichiers":["index.html","api.php"],"notes":"Bouton micro toujours visible : sur iPhone hors Safari, il ouvre le micro du clavier et le texte dicté est analysé. Case date corrigée sur iPhone."}
