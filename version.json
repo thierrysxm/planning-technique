@@ -1,1 +1,1 @@
-{"version":"2027-01-01.43","fichiers":["index.html","api.php"],"notes":"Dictée : créer un travail en parlant (travail, date et durée compris), et dicter le détail d un signalement."}
+{"version":"2027-01-01.44","fichiers":["index.html","api.php"],"notes":"Signalements : les MNS peuvent dicter tout le signalement (lieu, depuis quand, urgence et détail compris)."}
