@@ -70,7 +70,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <h1>Planning du service technique</h1>
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <nav id="nav">
-<a href="#moi" class="ag">Mon espace</a><a href="#signal">Signalements</a><a href="#jour">Jour</a><a href="#hebdo">Semaine</a><a href="#travaux" class="noag">Travaux</a><a href="#type" class="noag">Semaine type</a><a href="#semaine" class="noag">Horaires</a><a href="#heures" class="noag">Heures</a><a href="#demandes" class="adm">Demandes</a><a href="#taches" class="noag">Tâches</a><a href="#absences" class="noag">Congés</a><a href="#programme" class="noag">Programmé</a><a href="#reglages" class="noag">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#signal">Signalements</a><a href="#jour">Jour</a><a href="#hebdo">Semaine</a><a href="#travaux" class="noag">Travaux</a><a href="#type" class="noag">Semaine type</a><a href="#semaine" class="noag">Horaires</a><a href="#bord" class="noag">Tableau de bord</a><a href="#heures" class="noag">Heures</a><a href="#demandes" class="adm">Demandes</a><a href="#taches" class="noag">Tâches</a><a href="#absences" class="noag">Congés</a><a href="#programme" class="noag">Programmé</a><a href="#reglages" class="noag">Réglages</a>
 </nav>
 </header>
 <main>
@@ -218,6 +218,14 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .blk.trav{border-color:#c0631c;background:var(--ld15)}
 .ro #rRep,.ro #rUndo,.ro .rf{display:none}
 </style>
+<section id="v-bord" hidden>
+<div class="bar bdtop"><strong style="font-size:20px">Tableau de bord du centre</strong><span class="sp"></span>
+<label>Année <select id="bdAn"></select></label><label>Mois <select id="bdMois"></select></label>
+<button id="bdRel">↻ Relire les relevés</button><button id="bdImp">Imprimer</button></div>
+<div class="jchips" id="bdOng"><button data-o="bord">Tableau de bord</button><button data-o="synth">Synthèse mensuelle</button><button data-o="prod">Produits, stocks et budget</button><button data-o="graph">Graphiques</button></div>
+<p id="bdMaj" class="note" style="margin:0 0 6px"></p>
+<div id="bdW"></div>
+</section>
 <section id="v-signal" hidden>
 <h2 style="margin:0 0 4px">Signaler un problème technique</h2>
 <p class="note">Un problème sur un équipement, une fuite, une lumière, une porte… Décris-le ici : le service technique le voit, le programme et indique quand il est réparé.</p>
@@ -270,6 +278,25 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
+/* tableau de bord */
+.bdtop label{display:flex;align-items:center;gap:6px}.bdtop select{min-height:38px}
+#bdW h3{margin:18px 0 8px;font-size:16px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.bgrid.b5{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.bc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-left:5px solid #257de0}
+.bc.ok{border-left-color:#0aac23}.bc.ko{border-left-color:#d62828;background:#fff5f5}.bc.wa{border-left-color:#f2a600;background:#fffaf0}
+.bl{font-size:13px;color:var(--mute);font-weight:600}.bv{font-size:26px;font-weight:700;line-height:1.2;margin:2px 0;font-variant-numeric:tabular-nums}.bv small{font-size:14px;font-weight:400;color:var(--mute)}
+.bs{font-size:12.5px;color:var(--mute)}.ec{font-weight:700;margin-left:4px}.ec.up{color:#b3261e}.ec.dn{color:#1d6b2c}.ec.eq{color:var(--mute)}
+.bren{display:grid;gap:6px;margin-top:10px}.bren>div{display:grid;grid-template-columns:140px 1fr 60px 150px;gap:10px;align-items:center;font-size:14px}
+.bbar{height:12px;background:#eceff2;border-radius:6px;overflow:hidden}.bbar i{display:block;height:100%;background:#0aac23;border-radius:6px}.bbar i.ko{background:#d62828}
+.bsy td,.bsy th{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bsy td.name,.bsy th:first-child{text-align:left}.bsy td small{color:var(--mute)}
+.bsy tr.tot td{font-weight:700;border-top:2px solid var(--deep)}.bsy tr.prev td{color:var(--mute)}.bsy tr.vide td{background:#fafafa}.bsy td.ok{color:#1d6b2c;font-weight:600}.bsy td.ko{color:#b3261e;font-weight:600}
+.bchips{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 10px;font-size:14px}.bchips label{display:flex;align-items:center;gap:5px}
+.bcharts{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.bfig{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}.bfig figcaption{font-weight:700;font-size:14px;margin-bottom:4px}.bfig figcaption small{font-weight:400;color:var(--mute)}
+.bcv{position:relative;height:200px}
+@media(max-width:640px){.bgrid,.bgrid.b5{grid-template-columns:1fr 1fr;gap:8px}.bc{padding:8px 10px}.bl{font-size:12px}.bs{font-size:11.5px}.bren>div{grid-template-columns:1fr 60px;}.bren>div .bbar{grid-column:1/-1;order:3}.bcharts{grid-template-columns:1fr}.bv{font-size:22px}}
+@media print{#v-bord .bdtop button,#bdOng{display:none}.bc{break-inside:avoid}}
+
 /* signalements et travaux */
 .gform{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
 .gform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.gform .gl{grid-column:1/-1}
@@ -1441,7 +1468,7 @@ function ouvrirSemAgent(l0,nom){let tot=0;
 document.addEventListener('click',e=>{const b=e.target.closest('.semh [data-sw]');if(b)ouvrirSemAgent(b.dataset.sw,b.dataset.nom)});
 $('swX').onclick=()=>$('swDlg').close();
 $('swVoir').onclick=()=>{const l0=$('swDlg').dataset.l0;$('swDlg').close();V.h0=l0;V.date=l0;location.hash='hebdo';render()};
-const VUES=['signal','moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
+const VUES=['bord','signal','moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
 function render(force){
   document.documentElement.style.setProperty('--ppm',V.ppm+'px');
   V.view=vueAutorisee(V.view);
@@ -1449,7 +1476,7 @@ function render(force){
   $('jw').hidden=!['jour','type','hebdo'].includes(V.view);
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+V.view));
   if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='heures')renderHeures();else if(V.view==='demandes')renderDemandes();else if(V.view==='moi')renderMoi();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
-  else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else renderListes();
+  else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else if(V.view==='bord')renderBord();else renderListes();
   majBadge();if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function vueAutorisee(v){const r=document.body.dataset.role;
@@ -1846,6 +1873,191 @@ function demarrer(h){
   const hv=location.hash.slice(1);V.view=VUES.includes(hv)?hv:(h.view||'jour');
   render(true);connecter()}
 window.claude?.hot?.ready?window.claude.hot.ready(demarrer):demarrer(window.claude?.hot?.data??{});
+
+/* ================= Tableau de bord : relevés de « conso » (lecture seule) ================= */
+/* Mêmes calculs que conso : consommation = écart entre deux index, répartie à parts égales sur les jours entre deux relevés ;
+   stock = dernier stock compté + livraisons − utilisations ; prix en vigueur à la date (changements datés). */
+const BD={data:null,t:0,err:'',ch:[]};
+const PD_CONSO={dia_jours:21,dia_alerte:5,litres_baigneur:30,pct_sportif:60,pct_ludique:40,pct_patau:0,pct_jacuzzi:0,seuil_chlore:12,seuil_ph:8,seuil_dia:6,
+  pu_chlore:0,pu_ph:0,pu_neutra:0,pu_dia:0,dia_sacs:2,dia_sacs_patau:1/3,seuil_neutra:2,neutra_m3:100,neutra_orange:20,neutra_depart_m3:40,neutra_depart_date:20261028};
+const IDXC={gaz:['Gaz','kWh'],elec:['Électricité','kWh'],eau_gen:['Eau (compteur général)','m³'],sportif:['Bassin sportif','m³'],ludique:['Bassin ludique','m³'],
+  patau:['Pataugeoire','m³'],jacuzzi:['Jacuzzi','m³'],are:['ARE','m³'],puisage:['Puisage','m³'],ecs:['EF','m³']};
+const FREQC={freq_public:'Public',freq_scolaire:'Groupes scolaires',freq_ime:'Groupe IME',freq_activites:'Activités'};
+const PRODC=[['chlore','Chlore','bidon','bidons','pu_chlore','seuil_chlore'],['ph','PH-','bidon','bidons','pu_ph','seuil_ph'],['neutra','Séquestrant','bidon','bidons','pu_neutra','seuil_neutra'],['dia','Diatomée','sac','sacs','pu_dia','seuil_dia']];
+const MOISA=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const MOISC=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function bP(k){const v=BD.data&&BD.data.params[k];return v!=null&&v!==''&&isFinite(+v)?+v:(PD_CONSO[k]??0)}
+const nb=x=>x==null||x===''?null:(isFinite(+x)?+x:null);
+function diaSacs(q){return bP('dia_sacs')*((+q.dia_sportif>0?1:0)+(+q.dia_ludique>0?1:0))+bP('dia_sacs_patau')*(+q.dia_patau>0?1:0)}
+
+/* prépare tout l'historique : une entrée par jour calendaire */
+function bPrepare(){
+  const R=BD.data.releves,J={};if(!R.length)return;
+  const d0=R[0].d,d1=R[R.length-1].d;
+  for(let s=d0;s<=d1;s=addD(s,1))J[s]={d:s};
+  // consommations des compteurs : écart entre deux relevés, réparti sur les jours concernés
+  Object.keys(IDXC).forEach(k=>{let pd=null,pv=null;
+    R.forEach(q=>{const v=nb(q[k]);if(v==null)return;
+      if(pv!=null&&v>=pv){const n=Math.round((toD(q.d)-toD(pd))/864e5);if(n>0){const part=(v-pv)/n;for(let i=1;i<=n;i++){const s=addD(pd,i);if(J[s])J[s][k]=(J[s][k]||0)+part}}}
+      pd=q.d;pv=v})});
+  // valeurs du jour
+  R.forEach(q=>{const j=J[q.d];if(!j)return;
+    ['freq','temp','hygro','chlore','ph','chlore_recu','ph_recu','neutra_recu','dia_recu',...Object.keys(FREQC)].forEach(k=>{const v=nb(q[k]);if(v!=null)j['v_'+k]=v});
+    j.neutra=+q.neutra_ajout||0;j.dia=diaSacs(q);['dia_sportif','dia_ludique','dia_patau'].forEach(k=>{if(+q[k]>0)j[k]=1})});
+  // stocks (comme conso : dernier stock compté + livraisons − utilisations)
+  const s=[null,null,null,null];BD.stock=[null,null,null,null];BD.stockD=[null,null,null,null];
+  R.forEach(q=>{const f=(i,inv,rec,use)=>{const I=nb(q[inv]);s[i]=I!=null?I:(s[i]==null?null:s[i]+(nb(q[rec])||0)-use);if(I!=null)BD.stockD[i]=q.d};
+    f(0,'chlore_inv','chlore_recu',nb(q.chlore)||0);f(1,'ph_inv','ph_recu',nb(q.ph)||0);f(2,'neutra_inv','neutra_recu',+q.neutra_ajout||0);f(3,'dia_inv','dia_recu',diaSacs(q))});
+  BD.stock=s.slice();
+  // séquestrant : m³ du bassin ludique depuis le dernier ajout
+  const ds=String(Math.round(bP('neutra_depart_date'))).padStart(8,'0'),dep=ds.slice(0,4)+'-'+ds.slice(4,6)+'-'+ds.slice(6,8),m=Math.max(1,bP('neutra_m3'));
+  let ref=null,first=null,cur=null,t=0;R.forEach(q=>{const v=nb(q.ludique);if(v==null)return;if(first==null)first=v;if(q.d<=dep)ref=v});if(ref==null)ref=first;
+  R.forEach(q=>{const v=nb(q.ludique);if(v!=null)cur=v;if(q.d>dep)t+=+q.neutra_ajout||0});
+  BD.neutra={C:bP('neutra_depart_m3')+((cur!=null&&ref!=null)?cur-ref:0)-m*t,m};
+  // diatomées
+  BD.diaD={sportif:null,ludique:null,patau:null};R.forEach(q=>{['sportif','ludique','patau'].forEach(k=>{if(+q['dia_'+k]>0)BD.diaD[k]=q.d})});
+  // prix datés
+  BD.prix={};(BD.data.prix||[]).forEach(x=>{(BD.prix[x.k]=BD.prix[x.k]||[]).push([x.d,+x.prix])});
+  BD.J=J;BD.d0=d0;BD.d1=d1;
+  BD.ans=[...new Set(R.map(q=>+q.d.slice(0,4)))].sort()}
+function prixA(cle,d,base){let v=base;(BD.prix['c:'+cle]||[]).forEach(x=>{if(x[0]<=d)v=x[1]});return v}
+
+/* totaux d'une période [a ; b] */
+function bTot(a,b){
+  const T={jours:0,rel:0,freq:0,tempN:0,tempS:0,couts:{},qte:{},n:{}};const cpt=k=>T.n[k]=(T.n[k]||0)+1;Object.keys(IDXC).forEach(k=>T[k]=null);Object.keys(FREQC).forEach(k=>T[k]=null);
+  PRODC.forEach(p=>{T.qte[p[0]]=0;T.couts[p[0]]=0});
+  for(let s=a;s<=b;s=addD(s,1)){const j=BD.J[s];if(!j)continue;T.jours++;
+    Object.keys(IDXC).forEach(k=>{if(j[k]!=null){T[k]=(T[k]||0)+j[k];cpt(k)}});
+    if(j.v_freq!=null){T.freq+=j.v_freq;cpt('freq')}
+    Object.keys(FREQC).forEach(k=>{if(j['v_'+k]!=null){T[k]=(T[k]||0)+j['v_'+k];cpt(k)}});
+    if(j.v_temp!=null){T.tempS+=j.v_temp;T.tempN++;cpt('temp')}
+    if(j.v_chlore!=null||j.v_ph!=null||j.neutra||j.dia||j.v_chlore_recu!=null)cpt('prod');
+    const u={chlore:j.v_chlore||0,ph:j.v_ph||0,neutra:j.neutra||0,dia:j.dia||0};
+    PRODC.forEach(p=>{T.qte[p[0]]+=u[p[0]];T.couts[p[0]]+=u[p[0]]*prixA(p[0],s,bP(p[4]))})}
+  T.temp=T.tempN?T.tempS/T.tempN:null;
+  T.cout=Object.values(T.couts).reduce((x,y)=>x+y,0);
+  // renouvellement : minimum = baigneurs × litres par baigneur, partagé entre les bassins selon leur part
+  T.requis=T.freq*bP('litres_baigneur')/1000;T.bassins=[];
+  [['sportif','pct_sportif'],['ludique','pct_ludique'],['patau','pct_patau'],['jacuzzi','pct_jacuzzi']].forEach(([k,pk])=>{const pc=bP(pk);if(pc<=0)return;
+    T.bassins.push({k,l:IDXC[k][0],cons:T[k],need:T.requis*pc/100})});
+  T.realise=T.bassins.reduce((x,y)=>x+(y.cons||0),0);
+  return T}
+function bBornes(an,mois){if(!mois)return [an+'-01-01',an+'-12-31'];const a=an+'-'+String(mois).padStart(2,'0')+'-01',fin=new Date(an,mois,0).getDate();return [a,an+'-'+String(mois).padStart(2,'0')+'-'+String(fin).padStart(2,'0')]}
+
+/* nombres à la française */
+function nf(x,dec){if(x==null||!isFinite(x))return '–';const d=dec??(Math.abs(x)>=100?0:1);return x.toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:d})}
+const eur=x=>x==null?'–':x.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+function ecart(a,b){if(a==null||b==null||!b)return '';const p=(a-b)/b*100;return '<span class="ec '+(Math.abs(p)<3?'eq':p>0?'up':'dn')+'">'+(p>0?'▲ +':p<0?'▼ ':'')+nf(p,0)+' %</span>'}
+
+/* ---------- chargement ---------- */
+async function bCharger(force){
+  if(typeof api!=='function'){BD.err='local';return}
+  if(BD.data&&!force&&Date.now()-BD.t<300000)return;
+  try{const r=await api('bord');if(r.erreur){BD.err=r.erreur;return}BD.data=r;BD.t=Date.now();BD.err='';bPrepare()}catch(x){BD.err=x.code||'erreur'}}
+
+function renderBord(){
+  const w=$('bdW');
+  if(!BD.data&&!BD.err){w.innerHTML='<p class="note">Chargement des relevés…</p>';bCharger().then(()=>{if(V.view==='bord')renderBord()});return}
+  if(BD.err==='local'){w.innerHTML='<p class="note">Le tableau de bord lit les relevés saisis dans l’appli « conso » sur ton serveur. Il s’affiche sur <b>planning.go-van-pyrenees.fr</b>.</p>';return}
+  if(BD.err){w.innerHTML='<p class="note">Relevés indisponibles : '+esc(BD.err)+'. Vérifie le réglage <code>conso_sqlite</code> dans config.php.</p>';return}
+  if(!BD.J){w.innerHTML='<p class="note">Aucun relevé dans conso pour le moment.</p>';return}
+  if(!V.bAn)V.bAn=Math.min(+iso(new Date()).slice(0,4),BD.ans[BD.ans.length-1]);if(V.bMois==null)V.bMois=0;if(!V.bOng)V.bOng='bord';
+  $('bdAn').innerHTML=BD.ans.map(a=>'<option'+(a===V.bAn?' selected':'')+'>'+a+'</option>').join('');
+  $('bdMois').innerHTML='<option value="0">Toute l’année</option>'+MOISC.map((m,i)=>'<option value="'+(i+1)+'"'+(V.bMois===i+1?' selected':'')+'>'+m[0].toUpperCase()+m.slice(1)+'</option>').join('');
+  document.querySelectorAll('#bdOng button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===V.bOng));
+  $('bdMaj').textContent='Relevés lus le '+BD.data.maj.split(' ').map((x,i)=>i?x.replace(':','h'):dfr(x)).join(' à ')+' · dernier relevé : '+dfr(BD.d1);
+  $('bdMois').parentNode.hidden=V.bOng==='synth';
+  BD.ch.forEach(c=>c.destroy());BD.ch=[];
+  if(V.bOng==='bord')w.innerHTML=bVueBord();else if(V.bOng==='synth')w.innerHTML=bVueSynth();else if(V.bOng==='prod')w.innerHTML=bVueProd();else{w.innerHTML=bVueGraph();bGraphs()}}
+
+/* ---------- vue 1 : tableau de bord ---------- */
+function bVueBord(){
+  const an=V.bAn,mo=V.bMois,[a,b]=bBornes(an,mo),[a2,b2]=bBornes(an-1,mo),T=bTot(a,b),P=bTot(a2,b2),per=(mo?MOISC[mo-1]+' ':'')+an,perP=(mo?MOISC[mo-1]+' ':'')+(an-1);
+  const comp=k=>!!k&&(P.n[k]||0)>0&&(P.n[k]||0)>=0.8*(T.n[k]||0);
+  const carte=(l,v,u,k,dec,cls)=>{const p=k?(k.startsWith('q:')?P.qte[k.slice(2)]:P[k]):null,kk=k&&k.startsWith('q:')?'prod':k;return '<div class="bc'+(cls?' '+cls:'')+'"><div class="bl">'+l+'</div><div class="bv">'+nf(v,dec)+'<small> '+u+'</small></div><div class="bs">'+(comp(kk)?perP+' : '+nf(p,dec)+' '+ecart(v,p):'&nbsp;')+'</div></div>'};
+  let h='<p class="note">Période : <b>'+per+'</b>'+(b>BD.d1?' (en cours : relevés jusqu’au '+dfr(BD.d1)+')':'')+'. Sous chaque chiffre : la même période de '+(an-1)+', quand elle est assez renseignée dans conso.</p>';
+  h+='<div class="bgrid">'+carte('Gaz',T.gaz,'kWh','gaz')+carte('Électricité',T.elec,'kWh','elec')+carte('Eau (compteur général)',T.eau_gen,'m³','eau_gen')+carte('Fréquentation',T.freq,'entrées','freq',0)+'</div>';
+  h+='<h3>Eau — consommation par compteur (m³)</h3><div class="bgrid b5">'+['sportif','ludique','patau','jacuzzi','are','puisage','ecs'].map(k=>carte(IDXC[k][0],T[k],'m³',k)).join('')+'</div>';
+  const tx=T.requis?T.realise/T.requis*100:null;
+  h+='<h3>Renouvellement d’eau — minimum '+nf(bP('litres_baigneur'),0)+' L par baigneur</h3><div class="bgrid">'+
+    carte('Minimum requis',T.requis,'m³',null)+carte('Réalisé (bassins)',T.realise,'m³',null)+
+    '<div class="bc '+(tx==null?'':tx>=100?'ok':'ko')+'"><div class="bl">Taux de renouvellement</div><div class="bv">'+(tx==null?'–':nf(tx,0)+' %')+'</div><div class="bs">'+(tx==null?'pas de fréquentation saisie':tx>=100?'✓ minimum atteint':'⚠ sous le minimum')+'</div></div></div>'+
+    (T.bassins.length?'<div class="bren">'+T.bassins.map(x=>{const p=x.need?x.cons/x.need*100:null;return '<div><span>'+esc(x.l)+'</span><div class="bbar"><i style="width:'+Math.min(100,p||0)+'%" class="'+(p!=null&&p<100?'ko':'')+'"></i></div><b>'+(p==null?'–':nf(p,0)+' %')+'</b><small>'+nf(x.cons)+' / '+nf(x.need)+' m³</small></div>'}).join('')+'</div>':'');
+  h+='<h3>Fréquentation par catégorie</h3><div class="bgrid">'+Object.keys(FREQC).map(k=>carte(FREQC[k],T[k],'entrées',k,0)).join('')+'</div>';
+  h+='<h3>Produits utilisés</h3><div class="bgrid">'+PRODC.map(p=>carte(p[1],T.qte[p[0]],p[3],'q:'+p[0],1)).join('')+'<div class="bc"><div class="bl">Coût des produits</div><div class="bv">'+eur(T.cout)+'</div><div class="bs">'+(comp('prod')?perP+' : '+eur(P.cout)+' '+ecart(T.cout,P.cout):'&nbsp;')+'</div></div></div>';
+  h+='<div class="bgrid">'+carte('Température extérieure moyenne',T.temp,'°C','temp',1)+'</div>';
+  return h}
+
+/* ---------- vue 2 : synthèse mensuelle ---------- */
+function bVueSynth(){
+  const an=V.bAn,cols=[['gaz','Gaz','kWh'],['elec','Élec.','kWh'],['eau_gen','Eau gén.','m³'],['sportif','Sportif','m³'],['ludique','Ludique','m³'],['patau','Patau','m³'],['jacuzzi','Jacuzzi','m³'],['are','ARE','m³'],['puisage','Puisage','m³'],['ecs','EF','m³'],['freq','Entrées',''],['ren','Renouv.','%'],['temp','T° ext.','°C'],['chlore','Chlore','bid.'],['ph','PH-','bid.'],['cout','Produits','€']];
+  const val=(T,k)=>k==='ren'?(T.requis?T.realise/T.requis*100:null):k==='chlore'||k==='ph'?T.qte[k]:k==='cout'?T.cout:T[k];
+  const fmt=(k,v)=>k==='cout'?eur(v):k==='ren'?(v==null?'–':nf(v,0)+' %'):nf(v,k==='temp'?1:k==='freq'?0:undefined);
+  let h='<p class="note">Année <b>'+an+'</b>, mois par mois. Les consommations sont réparties sur les jours entre deux relevés (comme dans le classeur).</p><div class="scroll"><table class="tt bsy"><tr><th>Mois</th>'+cols.map(c=>'<th>'+c[1]+(c[2]?'<br><small>'+c[2]+'</small>':'')+'</th>').join('')+'</tr>';
+  for(let m=1;m<=12;m++){const [a,b]=bBornes(an,m);if(a>BD.d1||b<BD.d0){h+='<tr class="vide"><td class="name">'+MOISC[m-1]+'</td>'+cols.map(()=>'<td></td>').join('')+'</tr>';continue}
+    const T=bTot(a,b);h+='<tr><td class="name">'+MOISC[m-1]+'</td>'+cols.map(c=>{const v=val(T,c[0]);return '<td class="'+(c[0]==='ren'&&v!=null?(v>=100?'ok':'ko'):'')+'">'+fmt(c[0],v)+'</td>'}).join('')+'</tr>'}
+  const T=bTot(an+'-01-01',an+'-12-31');h+='<tr class="tot"><td class="name">Total '+an+'</td>'+cols.map(c=>{const v=c[0]==='temp'?T.temp:val(T,c[0]);return '<td>'+fmt(c[0],v)+'</td>'}).join('')+'</tr>';
+  {const P=bTot((an-1)+'-01-01',(an-1)+'-12-31');if((P.n.gaz||0)+(P.n.eau_gen||0)>30)h+='<tr class="prev"><td class="name">Total '+(an-1)+'</td>'+cols.map(c=>'<td>'+fmt(c[0],c[0]==='temp'?P.temp:val(P,c[0]))+'</td>').join('')+'</tr>'}
+  return h+'</table></div>'}
+
+/* ---------- vue 3 : produits, stocks et budget ---------- */
+function bVueProd(){
+  const S=BD.stock,N=BD.neutra,auj=iso(new Date());
+  let h='<h3>Stock actuel</h3><div class="bgrid">'+PRODC.map((p,i)=>{const v=S[i],sl=bP(p[5]),bas=v!=null&&v<=sl,aj=i===2&&N&&N.C>=N.m,or=i===2&&N&&N.m-N.C<=bP('neutra_orange');
+    return '<div class="bc '+(v==null?'':bas||aj?'ko':or?'wa':'ok')+'"><div class="bl">'+p[1]+'</div><div class="bv">'+nf(v,1)+'<small> '+p[3]+'</small></div><div class="bs">'+(v==null?'stock jamais compté dans conso':(bas?'⚠ À COMMANDER · ':'')+'seuil '+nf(sl,1)+(BD.stockD[i]?' · compté le '+dfr(BD.stockD[i]):''))+
+      (i===2&&N?'<br>'+nf(N.C,0)+' / '+nf(N.m,0)+' m³ avant le prochain ajout'+(aj?' — <b>À AJOUTER</b>':''):'')+'</div></div>'}).join('')+'</div>';
+  h+='<h3>Diatomée — prochain passage (tous les '+nf(bP('dia_jours'),0)+' jours)</h3><div class="bgrid">'+[['sportif','Bassin sportif'],['ludique','Bassin ludique'],['patau','Pataugeoire']].map(([k,l])=>{const d=BD.diaD[k];if(!d)return '<div class="bc"><div class="bl">'+l+'</div><div class="bv">–</div><div class="bs">aucune diatomée enregistrée</div></div>';
+    const ech=addD(d,Math.round(bP('dia_jours'))),r=Math.round((toD(ech)-toD(auj))/864e5);
+    return '<div class="bc '+(r<0?'ko':r<=bP('dia_alerte')?'wa':'ok')+'"><div class="bl">'+l+'</div><div class="bv" style="font-size:22px">'+(r<0?'En retard de '+(-r)+' j':r===0?'Aujourd’hui':'Dans '+r+' j')+'</div><div class="bs">dernière le '+dfr(d)+' · échéance le '+dfr(ech)+'</div></div>'}).join('')+'</div>';
+  const an=V.bAn,M=[];for(let m=1;m<=12;m++){const [a,b]=bBornes(an,m);M.push(a>BD.d1||b<BD.d0?null:bTot(a,b))}
+  h+='<h3>Budget des produits '+an+'</h3><p class="note">Quantité utilisée et coût au prix en vigueur à chaque date (prix réglés dans conso, page « Prix »).</p><div class="scroll"><table class="tt bsy"><tr><th>Produit</th><th>Prix actuel</th>'+MOISA.map(m=>'<th>'+m+'</th>').join('')+'<th>Total</th></tr>';
+  let totM=Array(12).fill(0),tt=0;
+  PRODC.forEach(p=>{let q=0,c=0;const ref=auj<an+'-12-31'?auj:an+'-12-31';
+    h+='<tr><td class="name">'+p[1]+'<br><small>'+p[3]+'</small></td><td>'+eur(prixA(p[0],ref,bP(p[4])))+'<small> /'+p[2]+'</small></td>'+M.map((T,i)=>{if(!T)return '<td></td>';q+=T.qte[p[0]];c+=T.couts[p[0]];totM[i]+=T.couts[p[0]];return '<td>'+(T.qte[p[0]]?nf(T.qte[p[0]],1)+'<br><small>'+eur(T.couts[p[0]])+'</small>':'')+'</td>'}).join('')+'<td><b>'+nf(q,1)+'</b><br><small>'+eur(c)+'</small></td></tr>';tt+=c});
+  h+='<tr class="tot"><td class="name">Total</td><td></td>'+totM.map((v,i)=>'<td>'+(M[i]?eur(v):'')+'</td>').join('')+'<td>'+eur(tt)+'</td></tr></table></div>';
+  return h}
+
+/* ---------- vue 4 : graphiques ---------- */
+const SERIES={freq:['Fréquentation','entrées',j=>j.v_freq],gaz:['Gaz','kWh',j=>j.gaz],elec:['Électricité','kWh',j=>j.elec],eau_gen:['Eau (compteur général)','m³',j=>j.eau_gen],
+  sportif:['Bassin sportif','m³',j=>j.sportif],ludique:['Bassin ludique','m³',j=>j.ludique],patau:['Pataugeoire','m³',j=>j.patau],jacuzzi:['Jacuzzi','m³',j=>j.jacuzzi],ecs:['EF','m³',j=>j.ecs],
+  temp:['Température ext.','°C',j=>j.v_temp,'moy'],chlore:['Chlore utilisé','bidons',j=>j.v_chlore],ph:['PH- utilisé','bidons',j=>j.v_ph]};
+function bVueGraph(){
+  if(!V.bGs)V.bGs=['freq','gaz','elec','eau_gen'];if(!V.bCmp)V.bCmp='gaz';
+  const mo=V.bMois,opt=sel=>Object.keys(SERIES).map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+SERIES[k][0]+'</option>').join('');
+  return '<h3>'+(mo?'Le mois jour par jour — '+MOISC[mo-1]+' '+V.bAn:'L’année mois par mois — '+V.bAn)+'</h3><p class="note">Choisis les courbes (un graphique chacune, chacun à son échelle). '+(mo?'':'Choisis un mois en haut pour voir le détail jour par jour.')+'</p>'+
+    '<div class="bchips">'+Object.keys(SERIES).map(k=>'<label><input type="checkbox" data-bg="'+k+'"'+(V.bGs.includes(k)?' checked':'')+'> '+SERIES[k][0]+'</label>').join('')+'</div>'+
+    '<div class="bcharts">'+V.bGs.map(k=>'<figure class="bfig"><figcaption>'+SERIES[k][0]+' <small>('+SERIES[k][1]+(SERIES[k][3]?', moyenne':'')+')</small></figcaption><div class="bcv"><canvas data-gc="'+k+'"></canvas></div></figure>').join('')+'</div>'+
+    '<h3>Comparaison année contre année</h3><div class="bar"><label>Donnée <select id="bdCmp">'+opt(V.bCmp)+'</select></label></div><figure class="bfig bwide"><div class="bcv" style="height:300px"><canvas id="bdCmpC"></canvas></div></figure>'}
+function bSerie(k,a,b,parMois){const f=SERIES[k][2],moy=SERIES[k][3];
+  if(!parMois){const L=[],Vv=[];for(let s=a;s<=b;s=addD(s,1)){const j=BD.J[s];L.push(toD(s).getDate());const v=j?f(j):null;Vv.push(v==null?null:Math.round(v*100)/100)}return {L,V:Vv}}
+  const L=[],Vv=[];const an=+a.slice(0,4);
+  for(let m=1;m<=12;m++){const [x,y]=bBornes(an,m);let s0=0,n=0;for(let s=x;s<=y;s=addD(s,1)){const j=BD.J[s];const v=j?f(j):null;if(v!=null){s0+=v;n++}}L.push(MOISA[m-1]);Vv.push(n?Math.round((moy?s0/n:s0)*100)/100:null)}
+  return {L,V:Vv}}
+let bChartP=null;
+function chargerChart(){if(window.Chart)return Promise.resolve();if(bChartP)return bChartP;
+  bChartP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';s.onload=ok;s.onerror=()=>{bChartP=null;ko()};document.head.appendChild(s)});return bChartP}
+const BCOL=['#257de0','#f47230','#00b894'];
+async function bGraphs(){
+  try{await chargerChart()}catch(e){document.querySelectorAll('.bcv').forEach(x=>x.innerHTML='<p class="note">Graphiques indisponibles (pas d’accès à Internet ?).</p>');return}
+  if(V.view!=='bord'||V.bOng!=='graph')return;
+  const mo=V.bMois,[a,b]=bBornes(V.bAn,mo),base={responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+nf(c.parsed.y,2)+' '+(c.dataset.u||'')}}},
+    scales:{x:{grid:{display:false},ticks:{color:'#666',maxRotation:0,autoSkipPadding:6}},y:{beginAtZero:true,grid:{color:'#eee'},ticks:{color:'#666',callback:v=>nf(v)}}}};
+  document.querySelectorAll('canvas[data-gc]').forEach(cv=>{const k=cv.dataset.gc,d=bSerie(k,a,b,!mo),ligne=k==='temp';
+    BD.ch.push(new Chart(cv,{type:ligne?'line':'bar',data:{labels:d.L,datasets:[{data:d.V,u:SERIES[k][1],backgroundColor:'#257de0',borderColor:'#257de0',borderWidth:ligne?2:0,borderRadius:4,pointRadius:ligne?3:0,spanGaps:true,maxBarThickness:28}]},
+      options:{...base,scales:{...base.scales,y:{...base.scales.y,beginAtZero:!ligne}}}}))});
+  const k=V.bCmp,ans=BD.ans.filter(x=>x<=V.bAn&&bSerie(k,x+'-01-01',x+'-12-31',true).V.filter(v=>v!=null).length>=3).slice(-3);
+  const ds=ans.map((y,i)=>{const d=bSerie(k,y+'-01-01',y+'-12-31',true);return {label:String(y),data:d.V,u:SERIES[k][1],backgroundColor:BCOL[(ans.length-1-i)%3],borderRadius:4,maxBarThickness:22}}).reverse();
+  BD.ch.push(new Chart($('bdCmpC'),{type:'bar',data:{labels:MOISA,datasets:ds},options:{...base,plugins:{...base.plugins,legend:{display:ds.length>1,position:'top',align:'start',labels:{boxWidth:12,boxHeight:12,color:'#333'}}},scales:{...base.scales,y:{...base.scales.y,beginAtZero:k!=='temp'}}}}))}
+
+/* ---------- commandes ---------- */
+$('bdOng').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){V.bOng=b.dataset.o;renderBord()}});
+$('bdAn').onchange=()=>{V.bAn=+$('bdAn').value;renderBord()};
+$('bdMois').onchange=()=>{V.bMois=+$('bdMois').value;renderBord()};
+$('bdRel').onclick=async()=>{$('bdRel').disabled=true;await bCharger(true);$('bdRel').disabled=false;renderBord();toast('Relevés relus')};
+$('bdW').addEventListener('change',e=>{const c=e.target.closest('[data-bg]');if(c){const k=c.dataset.bg;V.bGs=c.checked?[...V.bGs,k].filter((x,i,a)=>a.indexOf(x)===i):V.bGs.filter(x=>x!==k);renderBord();return}
+  if(e.target.id==='bdCmp'){V.bCmp=e.target.value;renderBord()}});
+$('bdImp').onclick=()=>window.print();
 
 /* ---------- version serveur : données dans MySQL via api.php ---------- */
 var ROLE=null;

@@ -1,1 +1,1 @@
-{"version":"2027-01-01.48","fichiers":["index.html","api.php"],"notes":"Boutons micro retirés."}
+{"version":"2027-01-01.49","fichiers":["index.html","api.php"],"notes":"Nouvel onglet Tableau de bord : relevés de conso (totaux, renouvellement, synthèse mensuelle, stocks, diatomée, budget, graphiques), sans Google Sheets."}

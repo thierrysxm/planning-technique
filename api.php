@@ -44,6 +44,17 @@ function prevenir(array $cfg, array $d): bool {
     return @mail($dest, mb_encode_mimeheader($sujet, 'UTF-8'), $corps, $entetes, '-f' . $exp);
 }
 
+function consoFichier(array $cfg): ?string {
+    $chemins = array_filter([
+        (string)($cfg['conso_sqlite'] ?? ''),
+        dirname(__DIR__) . '/public_html/conso/data/releves.sqlite',
+        dirname(__DIR__) . '/conso/data/releves.sqlite',
+        __DIR__ . '/../conso/data/releves.sqlite',
+    ]);
+    foreach ($chemins as $c) { if (is_file($c)) return $c; }
+    return null;
+}
+
 function prevenirSignal(array $cfg, array $d): bool {
     $dest = trim((string)($cfg['mail_admin'] ?? ''));
     if ($dest === '' || !filter_var($dest, FILTER_VALIDATE_EMAIL)) return false;
@@ -241,6 +252,25 @@ switch ($action) {
         }
         $pdo->prepare('REPLACE INTO planning_comptes (agent, hash) VALUES (?, ?)')->execute([$agent, password_hash($mdp, PASSWORD_DEFAULT)]);
         sortie(['ok' => true]);
+
+    case 'bord':
+        // Tableau de bord : tous les relevés de conso, ses paramètres et ses prix (lecture seule, jamais d'écriture dans conso)
+        if (!in_array($role, ['modif', 'lecture'], true)) sortie(['erreur' => 'non autorisé'], 403);
+        $fichier = consoFichier($cfg);
+        if (!$fichier) sortie(['erreur' => 'relevés introuvables']);
+        try {
+            $opt = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
+            if (defined('PDO::SQLITE_ATTR_OPEN_FLAGS')) $opt[constant('PDO::SQLITE_ATTR_OPEN_FLAGS')] = constant('PDO::SQLITE_OPEN_READONLY');
+            $s = new PDO('sqlite:' . $fichier, null, null, $opt);
+            $rows = $s->query('SELECT * FROM r ORDER BY d')->fetchAll(PDO::FETCH_ASSOC);
+            $par = [];
+            foreach ($s->query('SELECT k, v FROM params') as $x) $par[$x['k']] = $x['v'];
+            $prix = [];
+            try { $prix = $s->query("SELECT k, d, prix FROM prix_hist WHERE k NOT LIKE 'e:%' ORDER BY k, d, id")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
+            sortie(['releves' => $rows, 'params' => $par, 'prix' => $prix, 'maj' => date('Y-m-d H:i')]);
+        } catch (Throwable $e) {
+            sortie(['erreur' => 'lecture des relevés impossible'], 500);
+        }
 
     case 'diatomee':
         // Lit les diatomées enregistrées dans les relevés du matin (application « conso »).
