@@ -226,6 +226,7 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
+#cal .fe{background:#e4e0f5}#cal .ft{color:#5a3fa0!important;font-weight:700}
 .l1w{display:inline-block;color:#8a3b00;background:#ffe3c7;border-radius:6px;padding:0 6px;font-weight:600}
 #cal .cw{flex-direction:column}#cal .cw small{font-size:11px;font-weight:700;opacity:.8}#cal .cw1{background:#ffe3c7;color:#8a3b00}
 #calProch .pjd small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
@@ -455,11 +456,24 @@ function ligneBase(cfg,a,s){if(a.s1==='E')return 'E';const i=ROT.indexOf(a.s1);r
 function poste(cfg,l,s){return seg(((cfg.horaires||{})[l]||[])[wd(s)])}
 function postes(cfg,l,s){return segsOf(((cfg.horaires||{})[l]||[])[wd(s)])}
 
+/* ---------- jours fériés (France) : travaillés seulement en juillet et août ---------- */
+const memoF={};
+function feries(an){if(memoF[an])return memoF[an];
+  const a=an%19,b=Math.floor(an/100),c=an%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const mo=Math.floor((h+l-7*m+114)/31),jo=((h+l-7*m+114)%31)+1,P=an+'-'+String(mo).padStart(2,'0')+'-'+String(jo).padStart(2,'0');
+  const F={};F[an+'-01-01']='Jour de l’an';F[addD(P,1)]='Lundi de Pâques';F[an+'-05-01']='Fête du travail';F[an+'-05-08']='8 mai 1945';
+  F[addD(P,39)]='Ascension';F[addD(P,50)]='Lundi de Pentecôte';F[an+'-07-14']='Fête nationale';F[an+'-08-15']='Assomption';
+  F[an+'-11-01']='Toussaint';F[an+'-11-11']='Armistice';F[an+'-12-25']='Noël';return memoF[an]=F}
+function ferie(s){return feries(+s.slice(0,4))[s]||''}
+function moisFerTrav(cfg){return String(cfg.feriesTravailles??'7,8').split(/[^0-9]+/).filter(Boolean).map(Number)}
+function ferieChome(S,s){const n=ferie(s);return n&&!moisFerTrav(S.config).includes(+s.slice(5,7))?n:''}
+
 /* journée « brute » d'un agent (avant contrôle des repos) */
 function absDe(S,nom,d){return S.absences.find(b=>b.agent===nom&&b.du<=d&&d<=(b.au||b.du))}
-function manqueJour(S,d){const cfg=S.config;
+function manqueJour(S,d){const cfg=S.config;if(ferieChome(S,d))return [];
   return LIGNES.filter(l=>l!=='L4'&&poste(cfg,l,d)&&!cfg.agents.some(a=>a.nom&&ligneBase(cfg,a,d)===l&&!(absDe(S,a.nom,d)&&absDe(S,a.nom,d).type!=='Horaire')))}
 function brut(S,a,d){const cfg=S.config,base=ligneBase(cfg,a,d),x=absDe(S,a.nom,d);
+  if(ferieChome(S,d))return {k:'ferie',ligne:base,segs:null};
   if(x){if(x.type==='Horaire'){const g=seg((x.debut||'')+'-'+(x.fin||''));return {k:'perso',ligne:base,segs:g?[g]:null}}return {k:'abs',ligne:base,segs:null}}
   if(base==='L4'){const m=manqueJour(S,d);if(m.length)return {k:'rempl',ligne:m[0],remplace:m[0],segs:postes(cfg,m[0],d)}}
   return {k:base==='L4'?'l4':'own',ligne:base,segs:postes(cfg,base,d)}}
@@ -518,12 +532,14 @@ function journeesAgent(S,a,lun){
 
 /* qui travaille ce jour-là, sur quelle ligne, avec quels horaires */
 function planJour(S,s){
-  const cfg=S.config,alertes=[];
+  const cfg=S.config,alertes=[],fc=ferieChome(S,s),ft=ferie(s);
+  if(fc)alertes.push('Jour férié ('+fc+') : non travaillé');else if(ft)alertes.push('Jour férié travaillé ('+ft+')');
   const ag=cfg.agents.filter(a=>a.nom).map(a=>{
     const base=ligneBase(cfg,a,s),x=absDe(S,a.nom,s);
     const r={nom:a.nom,base,ligne:base,absent:false,motif:'',remplace:'',seg:poste(cfg,base,s),segs:postes(cfg,base,s),perso:false,note:'',repos:false,poids:a.poids==null?100:+a.poids,excl:a.excl||''};
     if(x){ if(x.type==='Horaire'){const g=seg((x.debut||'')+'-'+(x.fin||''));r.seg=g;r.segs=g?[g]:null;r.perso=true;r.motif=x.motif||'Horaire modifié'}
            else {r.absent=true;r.motif=x.motif||'Absent';r.seg=null;r.segs=null} }
+    if(fc){r.seg=null;r.segs=null;r.ferie=fc;r.motif='Férié';r.perso=false;r.absent=false;r.note='';return r}
     if(base==='L4'&&!x){const j=journeesAgent(S,a,lundi(s))[s];
       if(j.k==='rempl'){r.ligne=j.ligne;r.remplace=j.ligne}
       r.segs=j.segs;r.seg=j.segs?[j.segs[0][0],j.segs[j.segs.length-1][1]]:null;r.note=j.note||'';r.repos=j.k==='repos';
@@ -616,7 +632,7 @@ function depuisType(S,s,p){
   b.taches.forEach(t=>{const src=S.taches.find(x=>x.id===t.id);if((src&&/mois/.test(src.freq||''))||String(t.id).startsWith('DIA:'))flex.push(t)});
   return repartir(p,{taches:flex,fixes,nonFixes:b.nonFixes})}
 function typeActif(S){return Object.values(S.type||{}).some(a=>a&&a.length)}
-function journeeAuto(S,s,p){return ((S.type||{})[wd(s)]||[]).length?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
+function journeeAuto(S,s,p){if(ferieChome(S,s))return {items:[],unplaced:[]};return ((S.type||{})[wd(s)]||[]).length?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
 
 /* ---------- diatomée lue dans les relevés (conso) ---------- */
 function debitActuel(S,k){
@@ -878,8 +894,9 @@ function renderCal(nom){
   for(let s=d0;s.slice(0,7)<=V.cM||wd(s)!==0;s=addD(s,1)){
     const dans=s.slice(0,7)===V.cM,a=s>=debutDecompte()?plan(s).agents.find(x=>x.nom===nom):null;let c='r',t='Repos';
     if(!a||s<debutDecompte()){c='x';t=''}
+    else if(a.ferie){c='x fe';t='Férié<small>'+esc(a.ferie)+'</small>'}
     else if(a.absent){c='x';t=a.motif}
-    else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=hhCal(a.segs||[a.seg])+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
+    else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=(ferie(s)?'<small class="ft">férié</small>':'')+hhCal(a.segs||[a.seg])+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
     if(wd(s)===0){const lg=(lignesDe(nom,s,s)[0]||{}).l||'';h+='<div class="cw'+(lg==='L1'?' cw1':'')+'" title="'+(LNOM[lg]||'')+'">S'+String(numSem(s)).padStart(2,'0')+(lg?'<small>'+esc(lg)+'</small>':'')+'</div>'}
     const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
     const clic=dans&&s>=debutDecompte()&&typeof api==='function';
@@ -889,7 +906,7 @@ function renderCal(nom){
   // liste des 7 prochains jours (affichée sur téléphone)
   let q='<h4>Mes 7 prochains jours</h4>',d1=auj<debutDecompte()?debutDecompte():auj;
   for(let i=0;i<7;i++){const s=addD(d1,i),a=plan(s).agents.find(x=>x.nom===nom);let c='r',t='Repos';
-    if(!a){c='x';t=''}else if(a.absent){c='x';t=esc(a.motif||'Absent')}
+    if(!a){c='x';t=''}else if(a.ferie){c='x';t='Férié <small>'+esc(a.ferie)+'</small>'}else if(a.absent){c='x';t=esc(a.motif||'Absent')}
     else if(a.seg){c=a.seg[0]<720?'m':'a';t='<b>'+horTxt(a.segs||[a.seg])+'</b> <small>'+dur(travail(a.segs||[a.seg]))+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+'</small>'}
     const dem=(S.demandes||[]).find(x=>x.agent===nom&&x.statut==='attente'&&x.du<=s&&x.au>=s);
     const lib=s===auj?'Aujourd’hui':s===addD(auj,1)?'Demain':JOURS[wd(s)]+' '+toD(s).getDate()+' '+MOIS[+s.slice(5,7)-1].slice(0,4)+'.';
@@ -1149,6 +1166,8 @@ function celluleLigne(l,s){
   const p=plan(s),g=postes(S.config,l,s);
   const tit=p.agents.find(a=>a.base===l);
   const km=x=>x&&x[0][0]<720?'m':'a';
+  if(tit&&tit.ferie)return {k:'x',t:['Férié',tit.ferie]};
+  if(!tit&&ferieChome(S,s))return {k:'x',t:['Férié',ferieChome(S,s)]};
   if(tit&&tit.absent){if(!g)return {k:'x',t:[tit.motif||'Congé']};
     const r=p.agents.find(a=>a.remplace===l);
     return {k:'x',t:[tit.motif||'Congé',r?'remplacé par '+r.nom:'NON COUVERT'],warn:!r}}

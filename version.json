@@ -1,1 +1,1 @@
-{"version":"2027-01-01.35","fichiers":["index.html","api.php"],"notes":"Demandes : la ligne de chaque semaine est affichée (calendrier, formulaire, validation), alerte si ligne 1 (week-end travaillé)."}
+{"version":"2027-01-01.36","fichiers":["index.html","api.php"],"notes":"Jours fériés : non travaillés, sauf en juillet et août."}
