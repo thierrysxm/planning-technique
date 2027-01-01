@@ -277,7 +277,7 @@ body[data-role=agent] .noag{display:none!important}
 .gform .chk input{width:auto;min-height:0}.gform input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;background:#fff}.gform label{min-width:0}.gform label>select+input{margin-top:6px}.gform [hidden]{display:none!important}.gform textarea{min-height:90px}
 .wform{grid-template-columns:2fr 2fr auto auto auto auto}
 .mic{min-height:40px;border-radius:999px;padding:0 14px;font-weight:600}.mic.ecoute{background:#c62828;color:#fff;border-color:#c62828;animation:puls 1.2s infinite}
-@keyframes puls{50%{opacity:.7}}.dit{grid-column:1/-1;margin:0;background:#eef5fb;border-radius:8px;padding:8px 10px;font-size:14px}
+@keyframes puls{50%{opacity:.7}}.mic{display:none!important}.dit{grid-column:1/-1;margin:0;background:#eef5fb;border-radius:8px;padding:8px 10px;font-size:14px}
 .micg{grid-column:1/-1;min-height:56px;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;background:#eef5fb;border:2px solid #2f7fbf;color:#0b3d5c}.micg small{font-weight:400;font-size:12.5px;color:var(--mute)}.micg.ecoute small{color:#fff}
 .gform .gl>span{display:flex;align-items:center;gap:10px}.gform .gl .mic{min-height:32px;font-size:13px}
 body[data-role=lecture] #gF,.ro #wF{display:none}
@@ -1736,7 +1736,7 @@ function dicter(btn,fin,enCours){
   try{r.start()}catch(e){btn._r=null;btn.innerHTML=t0;btn.classList.remove('ecoute')}}
 function appliquerPhrase(txt){const r=lireTravail(txt);
   $('wNom').value=r.nom||txt;if(r.date)$('wVoulu').value=r.date;if(r.duree)$('wDur').value=r.duree;
-  $('wDit').innerHTML='🎤 « '+esc(txt)+' »<br>J’ai compris : <b>'+esc(r.nom||txt)+'</b>'+(r.date?' · le <b>'+JOURS[wd(r.date)].toLowerCase()+' '+dfr(r.date)+'</b>':' · <i>pas de date</i>')+(r.duree?' · <b>'+dur(r.duree)+'</b>':' · <i>durée non précisée</i>')+'. Vérifie puis clique « Ajouter le travail ».';
+  $('wDit').innerHTML='J’ai compris : <b>'+esc(r.nom||txt)+'</b>'+(r.date?' · le <b>'+JOURS[wd(r.date)].toLowerCase()+' '+dfr(r.date)+'</b>':' · <i>pas de date</i>')+(r.duree?' · <b>'+dur(r.duree)+'</b>':' · <i>durée non précisée</i>')+'. Vérifie puis clique « Ajouter le travail ».';
   $('wDit').hidden=false}
 $('wMic').onclick=()=>dicter($('wMic'),appliquerPhrase,t=>{$('wDit').hidden=false;$('wDit').textContent='🎤 '+t});
 /* phrase tapée ou dictée avec le micro du clavier : on récupère aussi la date et la durée */
@@ -1765,7 +1765,7 @@ function lireSignal(texte){
 function appliquerSignal(txt){const r=lireSignal(txt);
   if(r.lieu&&!$('gLieu').value)$('gLieu').value=r.lieu;if(r.depuis)$('gDepuis').value=r.depuis;if(r.urgent)$('gUrg').checked=true;
   $('gDet').value=($('gDet').value?$('gDet').value.replace(/\s*$/,' '):'')+r.detail;
-  $('gDit').innerHTML='🎤 J’ai compris :'+(r.lieu?' lieu <b>'+esc(r.lieu)+'</b> ·':' <i>lieu non trouvé, à compléter</i> ·')+(r.depuis?' depuis : <b>'+esc(r.depuis)+'</b>':' <i>depuis quand ? à choisir</i>')+(r.urgent?' · <b style="color:var(--bad)">urgent</b>':'')+'. Vérifie puis clique « Envoyer le signalement ».';$('gDit').hidden=false}
+  $('gDit').innerHTML='J’ai compris :'+(r.lieu?' lieu <b>'+esc(r.lieu)+'</b> ·':' <i>lieu non trouvé, à compléter</i> ·')+(r.depuis?' depuis : <b>'+esc(r.depuis)+'</b>':' <i>depuis quand ? à choisir</i>')+(r.urgent?' · <b style="color:var(--bad)">urgent</b>':'')+'. Vérifie puis clique « Envoyer le signalement ».';$('gDit').hidden=false}
 $('gMicAll').onclick=()=>dicter($('gMicAll'),appliquerSignal,t=>{$('gDit').hidden=false;$('gDit').textContent='🎤 '+t});
 $('gMicAll').dataset.champ='gDet';
 /* texte dicté avec le micro du clavier dans « Détail » : on remplit le lieu, depuis quand et l'urgence s'ils sont vides */
