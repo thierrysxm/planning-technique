@@ -118,10 +118,23 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .pal.e{background:var(--ld13);border-color:#6b4fb3}
 .pal small{display:block;color:var(--mute)}
 #palNew{display:flex;gap:6px;margin-top:8px}#palNew input{min-width:0}
-#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-#liste div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
-#liste h3{margin:0 0 6px;font-size:17px}
-#liste p{margin:2px 0;font-size:14px}
+#board[hidden],#liste[hidden]{display:none!important}
+#liste .jlw{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+#liste .jl{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+#liste h3{margin:0;font-size:17px}#liste h3 small{font-weight:400;font-size:13px;color:var(--mute)}
+#liste .jlh{margin:2px 0 8px;font-size:14px;color:var(--mute)}
+#liste .jli{display:flex;gap:10px;align-items:flex-start;margin:0 0 4px;padding:6px 8px;border-radius:8px;background:var(--aqua);border-left:5px solid var(--aquab);font-size:15px;line-height:1.3}
+#liste .jli b{min-width:44px;font-size:14px;line-height:1.2}#liste .jli b small{font-weight:400;color:var(--mute)}
+#liste .jli.maint{background:#fde3df;border-left-color:var(--bad)}#liste .jli.nett{background:#dcf3d8;border-left-color:#2e8b3e}
+#liste .jli.pap{background:#eadcfa;border-left-color:#7b3fbf}#liste .jli.prog{background:var(--prog);border-left-color:var(--progb)}#liste .jli.trav{background:#ffe3c7;border-left-color:#c0631c}
+.jchips{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;margin-bottom:6px}
+.jchips button{flex:none;border-radius:999px;min-height:38px;padding:0 14px}.jchips button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+@media(max-width:640px){
+#v-jour>.note:not(#diaInfo),#v-jour .aim,#zm,#zp{display:none}
+#v-jour>.bar:first-child{gap:6px}#jourTitre{flex-basis:100%}
+#board[hidden],#liste[hidden]{display:none!important}
+#liste .jlw{grid-template-columns:1fr}
+}
 </style>
 <div id="jw"><div id="planZone">
 <section id="v-jour">
@@ -747,7 +760,13 @@ function renderJour(){
   const tray=hors.map(i=>({src:'i',id:i.id,nom:i.nom,d:i.e-i.s,r:i.agent+' absent ou en repos'})).concat(D.unplaced.map(u=>({src:'u',id:u.id,nom:u.nom,d:u.duree,r:u.raison||''})));
   $('trayList').innerHTML=tray.length?tray.map(t=>'<div class="card" data-src="'+t.src+'" data-id="'+esc(t.id)+'">'+esc(t.nom)+' · '+t.d+' min<small>'+esc(t.r)+'</small></div>').join(''):'<span class="note">Aucune</span>';
   $('board').hidden=V.liste;$('liste').hidden=!V.liste;$('vue').textContent=V.liste?'Grille':'Liste';
-  if(V.liste)$('liste').innerHTML=ag.map(a=>'<div><h3>'+esc(a.nom)+' · '+horTxt(a.segs||[a.seg])+'</h3>'+sur.filter(i=>i.agent===a.nom).sort((x,y)=>x.s-y.s).map(i=>'<p><b>'+fmt(i.s)+'–'+fmt(i.e)+'</b> '+esc(i.nom)+'</p>').join('')+'</div>').join('');
+  if(V.liste){
+    if(!V.jAgChoisi||(V.jAg!=='*'&&!ag.some(a=>a.nom===V.jAg)))V.jAg=S.moi&&ag.some(a=>a.nom===S.moi)?S.moi:'*';
+    const chips='<div class="jchips">'+['*'].concat(ag.map(a=>a.nom).sort((x,y)=>(y===S.moi)-(x===S.moi))).map(n=>'<button data-jag="'+esc(n)+'" aria-pressed="'+(n===V.jAg)+'">'+(n==='*'?'Tous':esc(n))+'</button>').join('')+'</div>';
+    const cls=i=>i.cat==='maint'||i.maint?'maint':i.cat==='nett'?'nett':i.cat==='pap'?'pap':i.prog?'prog':i.trav?'trav':'';
+    const bloc=a=>'<div class="jl"><h3>'+esc(a.nom)+' <small>'+esc(sousAg(a))+'</small></h3><p class="jlh">'+horTxt(a.segs||[a.seg])+' · '+dur(travail(a.segs||[a.seg]))+'</p>'+
+      (sur.filter(i=>i.agent===a.nom).sort((x,y)=>x.s-y.s).map(i=>'<p class="jli '+cls(i)+'"><b>'+fmt(i.s)+'<br><small>'+fmt(i.e)+'</small></b><span>'+esc(i.nom)+'</span></p>').join('')||'<p class="note">Pas de tâche</p>')+'</div>';
+    $('liste').innerHTML=(ag.length>1?chips:'')+'<div class="jlw">'+(ag.length?ag.filter(a=>V.jAg==='*'||a.nom===V.jAg).map(bloc).join(''):'<p class="note">Personne ne travaille ce jour.</p>')+'</div>'}
   renderPal()}
 function texteJour(){
   const s=V.date,p=plan(s),D=jourData(s);
@@ -1277,6 +1296,7 @@ $('prev').onclick=()=>aller(addD(V.date,-1));$('next').onclick=()=>aller(addD(V.
 $('date').onchange=e=>{if(e.target.value)aller(e.target.value)};
 $('undo').onclick=()=>annuler(V.date);$('recalc').onclick=recalculer;
 $('vue').onclick=()=>{V.liste=!V.liste;renderJour()};
+$('liste').addEventListener('click',e=>{const c=e.target.closest('[data-jag]');if(c){V.jAg=c.dataset.jag;V.jAgChoisi=true;renderJour()}});
 $('zp').onclick=()=>{V.ppm=Math.min(2.4,+(V.ppm+0.3).toFixed(1));render()};$('zm').onclick=()=>{V.ppm=Math.max(0.6,+(V.ppm-0.3).toFixed(1));render()};
 $('ajout').onclick=()=>ouvrir(null,null);
 $('copier').onclick=()=>{navigator.clipboard.writeText(texteJour()).then(()=>toast('Fiche du jour copiée'),()=>toast('Copie refusée par le navigateur'))};
@@ -1526,7 +1546,7 @@ function abonner(d){
 
 function demarrer(h){
   h=h||{};const auj=iso(new Date());
-  V.date=h.date||(auj<S.config.start?S.config.start:auj);V.liste=!!h.liste;V.ppm=h.ppm||1.1;V.tj=h.tj||0;if(h.aimant===false)V.aimant=false;if(typeof majAimant==='function')majAimant();V.tsem=h.tsem||0;
+  V.date=h.date||(auj<S.config.start?S.config.start:auj);V.liste=h.liste==null?matchMedia('(max-width:640px)').matches:!!h.liste;if(matchMedia('(max-width:640px)').matches)V.liste=true;V.ppm=h.ppm||1.1;V.tj=h.tj||0;if(h.aimant===false)V.aimant=false;if(typeof majAimant==='function')majAimant();V.tsem=h.tsem||0;
   const hv=location.hash.slice(1);V.view=VUES.includes(hv)?hv:(h.view||'jour');
   render(true);connecter()}
 window.claude?.hot?.ready?window.claude.hot.ready(demarrer):demarrer(window.claude?.hot?.data??{});
