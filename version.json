@@ -1,1 +1,1 @@
-{"version":"2027-01-01.46","fichiers":["index.html","api.php"],"notes":"Bouton micro toujours visible : sur iPhone hors Safari, il ouvre le micro du clavier et le texte dicté est analysé. Case date corrigée sur iPhone."}
+{"version":"2027-01-01.47","fichiers":["index.html","api.php"],"notes":"Un bloc lâché sur la colonne Blocs quitte la journée ; un travail redevient « à placer »."}

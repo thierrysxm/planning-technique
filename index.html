@@ -893,7 +893,7 @@ function deposerHebdo(src,id,date,s){
   else if(src==='p'){const t=tache(id);if(!t||!date)return;snap(date);const d=jourData(date);placer(d,date,{nom:t.nom,tid:t.id,L:+t.duree||30,qui:t.qui,extra:{trav:estTravaux(t)}},s,null);ecrireJour(date,d)}
   else{const it=CUR.items.find(x=>x.id===id);if(!it)return;const from=it.k;snap(from);if(date&&date!==from)snap(date);
     const df=jourData(from),o=df.items.find(x=>x.id===it.oid);if(!o)return;df.items=df.items.filter(x=>x!==o);
-    if(!date){df.unplaced.push({id:o.id,nom:o.nom,tid:o.tid,duree:o.e-o.s,raison:'retirée à la main'});ecrireJour(from,df)}
+    if(!date){df.unplaced.push({id:o.id,nom:o.nom,tid:o.tid,duree:o.e-o.s,raison:'retirée à la main',...garde(o)});ecrireJour(from,df)}
     else{const dt=date===from?df:jourData(date);placer(dt,date,{id:o.id,nom:o.nom,tid:o.tid,L:o.e-o.s,qui:(tache(o.tid)||{}).qui,prog:o.prog,extra:{trav:o.trav,fait:o.fait,de:o.de,maint:o.maint,cat:o.cat,wid:o.wid}},s,o.agent);
       ecrireJour(from,df);if(date!==from)ecrireJour(date,dt)}}
   undo.push({k:'hebdo',parts});inval();render()}
@@ -1240,9 +1240,9 @@ function move(ev){
     G.cible={k,m};body.classList.add('over');G.gh.className='blk ghost'+pr+(ok?' ok':' ko');
     G.gh.innerHTML='<i>'+(aim?'🧲 ':'')+fmt(m)+'–'+fmt(m+G.L)+'</i>'+esc(c?c.titre:k)+' · '+esc(G.it.nom)}
   else{G.gh.className='blk ghost'+pr;
-    const sortie=tray&&G.src==='i';
-    G.gh.innerHTML='<i>'+(sortie?(CUR.ctx==='type'?'Retirer':'Non placée'):'')+'</i>'+esc(G.it.nom);
-    if(sortie){tray.classList.add('over');G.cible={out:1}}}
+    const surPal=!!(t&&t.closest('#pal')),sortie=tray&&(G.src==='i'||(G.src==='u'&&surPal));
+    G.gh.innerHTML='<i>'+(sortie?(CUR.ctx==='type'?'Retirer':surPal?'↩ Remettre dans les blocs':'Non placée'):'')+'</i>'+esc(G.it.nom);
+    if(sortie){tray.classList.add('over');G.cible={out:1,pal:surPal}}}
   if(ev.clientY>innerHeight-50)scrollBy(0,14);else if(ev.clientY<50)scrollBy(0,-14);
   const bd=$({type:'tboard',hebdo:'hboard'}[CUR.ctx]||'board'),br=bd.getBoundingClientRect();if(ev.clientX>br.right-30&&ev.clientX<br.right+10)bd.scrollLeft+=12;else if(ev.clientX<br.left+60&&ev.clientX>br.left)bd.scrollLeft-=12}
 function up(){
@@ -1251,8 +1251,17 @@ function up(){
   if(g.gh)g.gh.remove();g.el.classList.remove('drag');
   if(!g.moved){if(CUR.ctx==='hebdo'){if(g.src==='i')aller(g.it.k);else toast('Fais glisser le bloc sur un jour');return}if(g.src==='p')ouvrir(null,null,g.it);else ouvrir(g.src,g.id);return}
   if(g.cible&&g.cible.k)deposer(g.src,g.id,g.cible.k,g.cible.m);
+  else if(g.cible&&g.cible.pal&&CUR.ctx!=='type')remettreBloc(g.src,g.id);
   else if(g.cible&&g.cible.out)deposer('i',g.id,null);
   else render()}
+
+/* bloc lâché sur la colonne Blocs : il quitte la journée (un travail redevient « à placer ») */
+function remettreBloc(src,id){
+  let wid=null;
+  if(CUR.ctx==='hebdo'){const it=CUR.items.find(x=>x.id===id);if(!it)return;const parts=[{s:it.k,avant:S.days[it.k]?clone(S.days[it.k]):null}];
+    const df=jourData(it.k);df.items=df.items.filter(x=>{if(x.id===it.oid){wid=x.wid;return false}return true});ecrireJour(it.k,df);undo.push({k:'hebdo',parts});inval();render()}
+  else modifier(d=>{[...d.items,...d.unplaced].forEach(x=>{if(x.id===id)wid=x.wid});d.items=d.items.filter(x=>x.id!==id);d.unplaced=d.unplaced.filter(x=>x.id!==id)});
+  toast(wid&&travW(wid)?'Travail remis dans « Travaux à placer »':'Bloc retiré de la journée (bouton Annuler pour revenir)')}
 
 /* ---------- fenêtre de modification ---------- */
 let E=null;
