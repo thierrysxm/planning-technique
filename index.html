@@ -70,7 +70,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <h1>Planning du service technique</h1>
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <nav id="nav">
-<a href="#moi" class="ag">Mon espace</a><a href="#jour">Jour</a><a href="#hebdo">Semaine</a><a href="#travaux" class="noag">Travaux</a><a href="#type" class="noag">Semaine type</a><a href="#semaine" class="noag">Horaires</a><a href="#heures" class="noag">Heures</a><a href="#demandes" class="adm">Demandes</a><a href="#taches" class="noag">Tâches</a><a href="#absences" class="noag">Congés</a><a href="#programme" class="noag">Programmé</a><a href="#reglages" class="noag">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#signal">Signalements</a><a href="#jour">Jour</a><a href="#hebdo">Semaine</a><a href="#travaux" class="noag">Travaux</a><a href="#type" class="noag">Semaine type</a><a href="#semaine" class="noag">Horaires</a><a href="#heures" class="noag">Heures</a><a href="#demandes" class="adm">Demandes</a><a href="#taches" class="noag">Tâches</a><a href="#absences" class="noag">Congés</a><a href="#programme" class="noag">Programmé</a><a href="#reglages" class="noag">Réglages</a>
 </nav>
 </header>
 <main>
@@ -218,7 +218,34 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .blk.trav{border-color:#c0631c;background:var(--ld15)}
 .ro #rRep,.ro #rUndo,.ro .rf{display:none}
 </style>
+<section id="v-signal" hidden>
+<h2 style="margin:0 0 4px">Signaler un problème technique</h2>
+<p class="note">Un problème sur un équipement, une fuite, une lumière, une porte… Décris-le ici : le service technique le voit, le programme et indique quand il est réparé.</p>
+<div id="gF" class="gform">
+<label>Date de la demande <input type="date" id="gDate"></label>
+<label>Votre nom <input id="gQui" maxlength="60" autocomplete="name" placeholder="Prénom Nom"></label>
+<label class="gl">Lieu / équipement <input id="gLieu" maxlength="120" placeholder="Ex. : douche vestiaire hommes, projecteur du bassin sportif"></label>
+<label>Depuis quand ? <select id="gDepuis"><option>Aujourd’hui</option><option>Quelques jours</option><option>Plus d’une semaine</option><option>Plus d’un mois</option><option>Depuis longtemps (revient souvent)</option></select></label>
+<label class="chk"><input type="checkbox" id="gUrg"> Urgent : sécurité des baigneurs ou du personnel</label>
+<label class="gl">Détail du problème <textarea id="gDet" rows="4" maxlength="2000" placeholder="Ce que vous avez constaté, quand, ce qui a déjà été essayé…"></textarea></label>
+<button class="main" id="gEnv">Envoyer le signalement</button>
+</div>
+<div class="bar" style="margin-top:14px"><h3 style="margin:0">Suivi des signalements</h3><span class="sp"></span><button id="gTous"></button></div>
+<div id="gListe"></div>
+</section>
 <section id="v-travaux" hidden>
+<h2 style="margin:0 0 6px">Travaux à faire</h2>
+<div id="wF" class="gform wform">
+<label>Travail <input id="wNom" maxlength="120" placeholder="Ex. : changer le joint de la vanne du bac tampon"></label>
+<label>Détail <input id="wDet" maxlength="400" placeholder="Matériel, accès, précautions… (facultatif)"></label>
+<label>Durée (min) <input type="number" id="wDur" min="15" step="15" value="60" style="width:90px"></label>
+<label>Pour le <input type="date" id="wVoulu"></label>
+<button class="main" id="wAdd">Ajouter le travail</button>
+</div>
+<p class="note">Chaque travail ajouté apparaît dans la colonne <b>Blocs</b> des vues Jour et Semaine (« Travaux à placer ») : fais-le glisser sur la journée voulue. Une fois posé, il est suivi ici ; marque-le « Fait » ici ou en touchant le bloc.</p>
+<div class="scroll"><table class="tt" id="wt"></table></div>
+<div class="bar"><button id="wTous"></button></div>
+<h2 style="margin:18px 0 6px">Suivi de la semaine</h2>
 <div class="bar"><button id="rPrev" aria-label="Semaine précédente">◀</button><button id="rNext" aria-label="Semaine suivante">▶</button><strong id="rTitre"></strong><span class="sp"></span>
 <button id="rUndo">Annuler</button><button id="rCopie">Copier le récap</button><button class="main" id="rRep">Reporter les restants à la semaine suivante</button></div>
 <p class="note">Sont suivis ici : les blocs sans jour coché dans Tâches (dont les « Nouveau bloc »), les tâches programmées, et tout bloc coché « Travaux ». Marque-les « Fait » ici, ou en touchant le bloc dans la vue Jour. Le report recopie les restants le même jour de la semaine suivante, à la même heure, chez le même agent s'il est libre.</p>
@@ -239,6 +266,25 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
+/* signalements et travaux */
+.gform{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.gform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.gform .gl{grid-column:1/-1}
+.gform .chk{flex-direction:row;align-items:center;gap:8px;font-weight:400}.gform input,.gform select,.gform textarea{font:inherit;min-height:40px;width:100%;box-sizing:border-box}
+.gform .chk input{width:auto;min-height:0}.gform textarea{min-height:90px}
+.wform{grid-template-columns:2fr 2fr auto auto auto}
+body[data-role=lecture] #gF,.ro #wF{display:none}
+body[data-role=mns] #nav a:not([href="#signal"]){display:none}
+.sig{background:var(--card);border:1px solid var(--line);border-left:6px solid #e0a800;border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.sig.st-vu,.sig.st-traite{border-left-color:#2f7fbf}.sig.st-prevu{border-left-color:#7b3fbf}.sig.st-repare{border-left-color:#2e8b3e;opacity:.85}
+.sigh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px}.sigst{font-weight:700;font-size:14px}
+.urg{background:var(--bad);color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700}
+.sigm{margin:4px 0;color:var(--mute);font-size:14px}.sigd{margin:6px 0;white-space:normal}.sign{margin:6px 0;background:#eef5fb;border-radius:8px;padding:6px 8px}
+.sige{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.sige span{font-size:12.5px;padding:3px 8px;border-radius:999px;background:#eceff2;color:#7a8590}.sige span.ok{background:#dcf3d8;color:#1d5e29;font-weight:600}
+.siga{margin-top:6px}.siga label{display:flex;align-items:center;gap:6px;font-size:14px}
+.sgo{color:#8a5a00}#wt .wst-fait{opacity:.6}#wt .wst-np td:nth-child(4){color:var(--bad);font-weight:600}
+.palh{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px}
+@media(max-width:640px){.wform{grid-template-columns:1fr}.sigh{font-size:15px}}
+
 .calmode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff4d6;border:2px solid #e0a800;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-weight:600}
 .calmode[hidden]{display:none}#cal .pdeb{outline:3px solid #e0a800;outline-offset:-1px;box-shadow:inset 0 0 0 100px rgba(224,168,0,.25)}
 #cal .fe{background:#e4e0f5}#cal .ft{color:#5a3fa0!important;font-weight:700}
@@ -383,7 +429,9 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <p class="note">Chaque filtre est lavé au plus tard 28 jours après le dernier lavage (réglage des relevés). Si le débit calculé à partir des relevés du matin passe sous le mini, ou à moins de la marge au-dessus, le lavage est programmé le jeudi de la semaine suivante. Laisse le mini vide pour ne pas utiliser le débit. Le débit actuel est la moyenne des deux derniers relevés.</p>
 <div class="scroll" id="cDia"></div>
 <div class="bar"><label>Marge « proche du mini » <input type="number" id="cDmarge" min="0" max="50" step="1" style="width:70px"> %</label></div>
-<div class="adm"><h3>Comptes des agents</h3><p class="note">Chaque agent se connecte avec son propre mot de passe (6 caractères minimum, différent des autres) : il voit le planning et « Mon espace » (demandes de congés, ses heures).</p><div class="scroll"><table class="tt" id="cComptes"></table></div></div>
+<div class="adm"><h3>Comptes des agents</h3><p class="note">Chaque agent se connecte avec son propre mot de passe (6 caractères minimum, différent des autres) : il voit le planning et « Mon espace » (demandes de congés, ses heures).</p><div class="scroll"><table class="tt" id="cComptes"></table></div>
+<h3>Comptes des MNS</h3><p class="note">Les maîtres-nageurs ne voient que l’onglet Signalements : ils y déclarent les problèmes techniques et suivent leur réparation. Un compte peut être partagé (ex. « MNS ») : chacun indique son nom dans le formulaire.</p>
+<div class="scroll"><table class="tt" id="cMns"></table></div></div>
 <div class="bar" style="margin-top:12px"><button class="main" id="cSave">Enregistrer les réglages</button></div>
 </section>
 </main>
@@ -722,7 +770,7 @@ const QUI=['Tech','Entretien','Indifférent'];
 const JL=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 let db=null;
-const S={config:clone(DEF_CONFIG),taches:[],absences:[],prog:[],days:{},type:{},demandes:[]};
+const S={config:clone(DEF_CONFIG),taches:[],absences:[],prog:[],days:{},type:{},demandes:[],travaux:[],signalements:[]};
 const V={aimant:true,view:'jour',date:null,liste:false,ppm:1.1,w0:null,tj:0,tsem:0,h0:null};
 let memoP={},memoA={};const undo=[];
 const inval=()=>{memoP={};memoA={}};
@@ -831,13 +879,65 @@ function deposerHebdo(src,id,date,s){
   const parts=[],snap=x=>parts.push({s:x,avant:S.days[x]?clone(S.days[x]):null});
   if(src==='p'&&SPEC[id]){if(!date)return;snap(date);const d=jourData(date),sp=SPEC[id],it=itemSpec(id,{});const pref=agentPour(id,plan(date).agents.filter(a=>a.seg&&!a.absent).map(a=>a.nom));
     placer(d,date,{nom:sp.nom+'à décrire',tid:'',L:sp.d,qui:sp.cat==='pap'?'Indifférent':'Tech',extra:{cat:sp.cat,...(it.maint?{maint:true,trav:true}:{})}},s,pref);ecrireJour(date,d);toast(sp.lib+' ajouté : touche le bloc pour ouvrir la journée et le décrire')}
+  else if(src==='p'&&String(id).startsWith('W:')){const w=travW(id.slice(2));if(!w||!date)return;snap(date);const d=jourData(date),x=itemTravail(w,{});placer(d,date,{nom:x.nom,tid:'',L:+w.duree||60,qui:'Tech',extra:{cat:'maint',maint:true,trav:true,wid:w.id}},s,null);ecrireJour(date,d)}
   else if(src==='p'){const t=tache(id);if(!t||!date)return;snap(date);const d=jourData(date);placer(d,date,{nom:t.nom,tid:t.id,L:+t.duree||30,qui:t.qui,extra:{trav:estTravaux(t)}},s,null);ecrireJour(date,d)}
   else{const it=CUR.items.find(x=>x.id===id);if(!it)return;const from=it.k;snap(from);if(date&&date!==from)snap(date);
     const df=jourData(from),o=df.items.find(x=>x.id===it.oid);if(!o)return;df.items=df.items.filter(x=>x!==o);
     if(!date){df.unplaced.push({id:o.id,nom:o.nom,tid:o.tid,duree:o.e-o.s,raison:'retirée à la main'});ecrireJour(from,df)}
-    else{const dt=date===from?df:jourData(date);placer(dt,date,{id:o.id,nom:o.nom,tid:o.tid,L:o.e-o.s,qui:(tache(o.tid)||{}).qui,prog:o.prog,extra:{trav:o.trav,fait:o.fait,de:o.de,maint:o.maint,cat:o.cat}},s,o.agent);
+    else{const dt=date===from?df:jourData(date);placer(dt,date,{id:o.id,nom:o.nom,tid:o.tid,L:o.e-o.s,qui:(tache(o.tid)||{}).qui,prog:o.prog,extra:{trav:o.trav,fait:o.fait,de:o.de,maint:o.maint,cat:o.cat,wid:o.wid}},s,o.agent);
       ecrireJour(from,df);if(date!==from)ecrireJour(date,dt)}}
   undo.push({k:'hebdo',parts});inval();render()}
+
+/* ---------- liste des travaux à faire (créés dans l'onglet Travaux ou depuis un signalement) ---------- */
+function travW(id){return (S.travaux||[]).find(x=>x.id===id)}
+function itemTravail(w,base){return {...base,nom:w.nom,tid:'',cat:'maint',maint:true,trav:true,wid:w.id}}
+/* où en est un travail : posé dans le planning ? fait ? */
+function etatTravail(w){let pose=null,fait=null;
+  Object.keys(S.days).sort().forEach(s=>{const D=S.days[s];(D.items||[]).forEach(x=>{if(x.wid===w.id&&!x.rep){if(!pose||s>=pose.s)pose={s,x};if(x.fait)fait=fait&&fait>s?fait:s}});
+    (D.unplaced||[]).forEach(x=>{if(x.wid===w.id&&!x.rep&&!pose)pose={s,x,np:true}})});
+  if(w.fait)fait=w.fait;
+  return {pose,fait,st:fait?'fait':pose&&!pose.np?'place':pose?'np':'aplacer'}}
+function travauxAPlacer(){return (S.travaux||[]).filter(w=>etatTravail(w).st==='aplacer').sort((a,b)=>(a.voulu||'9')<(b.voulu||'9')?-1:1)}
+function ajouterTravail(o){const id=uid();const w={cree:iso(new Date()),...o};S.travaux.push({id,...w});inval();render();if(db)ecrire(db.doc('travaux/'+id).set(w));return id}
+function majTravail(id,ch){const w=travW(id);if(!w)return;Object.assign(w,ch);Object.keys(ch).forEach(k=>{if(ch[k]==null)delete w[k]});const {id:_,...d}=w;inval();render();if(db)ecrire(db.doc('travaux/'+id).set(d))}
+function renderListeTravaux(){
+  const L=(S.travaux||[]).map(w=>({w,e:etatTravail(w)})),aff=V.wTous?L:L.filter(r=>r.e.st!=='fait');
+  const ord={np:0,aplacer:1,place:2,fait:3};aff.sort((a,b)=>ord[a.e.st]-ord[b.e.st]||((a.w.voulu||'9')<(b.w.voulu||'9')?-1:1));
+  const lib=r=>r.e.st==='fait'?'✓ Fait le '+dfr(r.e.fait):r.e.st==='place'?'Placé le '+JOURS[wd(r.e.pose.s)].toLowerCase()+' '+dfr(r.e.pose.s)+' à '+fmt(r.e.pose.x.s)+' ('+esc(r.e.pose.x.agent)+')':r.e.st==='np'?'Non placé ('+dfr(r.e.pose.s)+')':'À placer';
+  $('wt').innerHTML='<tr><th>Travail</th><th>Durée</th><th>Pour le</th><th>État</th><th></th></tr>'+(aff.length?aff.map(r=>{const w=r.w,sg=w.sid&&(S.signalements||[]).find(x=>x.id===w.sid);
+    return '<tr class="wst-'+r.e.st+'" data-id="'+esc(w.id)+'"><td class="name">🔧 '+esc(w.nom)+(w.detail?'<br><small>'+esc(w.detail)+'</small>':'')+(sg?'<br><small class="sgo">Signalé par '+esc(sg.qui)+' le '+dfr(sg.date)+'</small>':'')+'</td><td>'+dur(+w.duree||60)+'</td><td>'+(w.voulu?dfr(w.voulu):'—')+'</td><td>'+(r.e.pose&&!r.e.pose.np?'<a href="#jour" data-go="'+r.e.pose.s+'">'+lib(r)+'</a>':lib(r))+'</td><td style="white-space:nowrap">'+
+      (r.e.st==='aplacer'?'<button data-wpl>Placer…</button> ':'')+(r.e.st!=='fait'?'<button data-wok title="Marquer comme fait">✓ Fait</button> ':'<button data-wko title="Remettre à faire">Rouvrir</button> ')+'<button class="del" data-wdel title="Supprimer">✕</button></td></tr>'}).join(''):'<tr><td colspan="5" class="note">Aucun travail en attente. Ajoute-en un avec le formulaire ci-dessus.</td></tr>');
+  $('wTous').textContent=V.wTous?'Masquer les travaux faits':'Afficher aussi les travaux faits'}
+
+/* ---------- signalements des MNS ---------- */
+const DEPUIS=['Aujourd’hui','Quelques jours','Plus d’une semaine','Plus d’un mois','Depuis longtemps (revient souvent)'];
+function etatSignal(g){const w=g.wid&&travW(g.wid),e=w?etatTravail(w):null;
+  const repare=g.repare||(e&&e.fait)||'',prevu=(e&&e.pose&&!e.pose.np?e.pose.s:'')||g.prevu||'';
+  return {w,e,repare,prevu,st:repare?'repare':prevu?'prevu':g.wid?'traite':g.vu?'vu':'nouveau'}}
+const LIBSIG={nouveau:'Envoyé',vu:'👀 Vu par la technique',traite:'🛠 Pris en charge',prevu:'🗓 Réparation prévue',repare:'✓ Réparé'};
+function renderSignal(){
+  const adm=document.body.dataset.role==='modif'||(!document.body.dataset.role&&!document.body.classList.contains('ro'));
+  if(!$('gDate').value)$('gDate').value=iso(new Date());
+  if(!$('gQui').value){let n='';try{n=localStorage.getItem('planningNomSignal')||''}catch(e){}$('gQui').value=n||(document.body.dataset.role==='agent'?S.moi||'':'')}
+  const L=(S.signalements||[]).map(g=>({g,e:etatSignal(g)})),aff=V.gTous?L:L.filter(r=>r.e.st!=='repare');
+  aff.sort((a,b)=>(b.g.date||'')<(a.g.date||'')?-1:(b.g.date||'')>(a.g.date||'')?1:0);
+  $('gListe').innerHTML=aff.length?aff.map(({g,e})=>{
+    const etapes=[['Envoyé le '+dfr(g.date),true],['Vu'+(g.vu?' le '+dfr(g.vu):''),!!g.vu||e.st!=='nouveau'],['Réparation prévue'+(e.prevu?' le '+dfr(e.prevu):''),!!e.prevu||!!e.repare],['Réparé'+(e.repare?' le '+dfr(e.repare):''),!!e.repare]];
+    return '<div class="sig st-'+e.st+'" data-id="'+esc(g.id)+'"><div class="sigh"><b>'+esc(g.lieu||'Problème technique')+'</b>'+(g.urgent?' <span class="urg">Urgent</span>':'')+'<span class="sp"></span><span class="sigst">'+LIBSIG[e.st]+'</span></div>'+
+      '<p class="sigm">Signalé par <b>'+esc(g.qui||'?')+'</b> le '+dfr(g.date)+' · problème : '+esc(g.depuis||'?')+'</p><p class="sigd">'+esc(g.detail||'').replace(/\n/g,'<br>')+'</p>'+
+      '<div class="sige">'+etapes.map(x=>'<span class="'+(x[1]?'ok':'')+'">'+x[0]+'</span>').join('')+'</div>'+
+      (g.note?'<p class="sign">💬 Technique : '+esc(g.note)+'</p>':'')+
+      (adm?'<div class="bar siga">'+(!g.vu&&e.st==='nouveau'?'<button data-gvu>👀 Vu</button>':'')+(!g.wid?'<button class="main" data-gtr>🛠 Créer le travail à placer</button>':'')+
+        (!e.repare?'<label>Prévu le <input type="date" data-gpr value="'+esc(e.prevu||'')+'"></label><button data-grep>✓ Réparé</button>':'<button data-gro>Rouvrir</button>')+'<button data-gno>💬 Réponse</button><button class="del" data-gdel title="Supprimer">✕</button></div>':'')+'</div>'}).join(''):'<p class="note">Aucun signalement en cours.</p>';
+  $('gTous').textContent=V.gTous?'Masquer les problèmes réparés':'Afficher aussi les problèmes réparés';
+  const n=(S.signalements||[]).filter(g=>etatSignal(g).st==='nouveau').length,a=document.querySelector('#nav a[href="#signal"]');if(a)a.textContent='Signalements'+(n&&adm?' ('+n+')':'')}
+function majSignal(id,ch){const g=(S.signalements||[]).find(x=>x.id===id);if(!g)return;Object.assign(g,ch);Object.keys(ch).forEach(k=>{if(ch[k]==null||ch[k]==='')delete g[k]});const {id:_,...d}=g;inval();render();if(db)ecrire(db.doc('signalements/'+id).set(d))}
+/* le planning recopie dans le signalement la date prévue et la date de réparation, pour que les MNS les voient */
+let tSync=null;
+function syncSignalements(){if(document.body.classList.contains('ro')||!db)return;clearTimeout(tSync);tSync=setTimeout(()=>{
+  (S.signalements||[]).forEach(g=>{if(!g.wid)return;const w=travW(g.wid);if(!w)return;const e=etatTravail(w);
+    const pv=e.pose&&!e.pose.np?e.pose.s:(g.prevuMain?g.prevu:''),rp=e.fait||(g.repareMain?g.repare:'');
+    if((pv||'')!==(g.prevu||'')||(rp||'')!==(g.repare||''))majSignal(g.id,{prevu:pv||null,repare:rp||null})})},800)}
 
 /* ---------- vue Travaux (récapitulatif) ---------- */
 function lignesTravaux(l0){
@@ -848,6 +948,7 @@ function lignesTravaux(l0){
   return L.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:((a.x.s||0)-(b.x.s||0)))}
 const statut=r=>r.x.fait?'fait':r.x.rep?'rep':!r.place?'np':'afaire';
 function renderTravaux(){
+  renderListeTravaux();
   if(!V.r0)V.r0=lundi(V.date);
   const l0=V.r0,L=lignesTravaux(l0),auj=iso(new Date());
   $('rTitre').textContent='S'+String(numSem(l0)).padStart(2,'0')+' – Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear();
@@ -869,7 +970,7 @@ function reporter(){
   let ok=0,np=0;
   L.forEach(r=>{const cible=addD(r.s,7),src=jour(r.s),dst=jour(cible);
     const arr=r.place?src.items:src.unplaced,x=arr.find(y=>y.id===r.x.id);if(!x)return;
-    const nv={id:uid(),nom:x.nom,tid:x.tid,L:r.place?x.e-x.s:(+x.duree||30),qui:(tache(x.tid)||{}).qui,prog:false,muet:true,extra:{trav:true,de:r.s,maint:!!x.maint}};
+    const nv={id:uid(),nom:x.nom,tid:x.tid,L:r.place?x.e-x.s:(+x.duree||30),qui:(tache(x.tid)||{}).qui,prog:false,muet:true,extra:{trav:true,de:r.s,maint:!!x.maint,cat:x.cat,wid:x.wid}};
     const res=placer(dst,cible,nv,r.place?x.s:(hm((tache(x.tid)||{}).tot)??360),r.place?x.agent:null);
     if(res)ok++;else np++;
     x.rep=cible});
@@ -917,6 +1018,7 @@ function renderDemandes(){
     const st={attente:'En attente',validee:'Validée',refusee:'Refusée'}[d.statut]||d.statut;
     return '<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td class="name">'+esc(d.agent)+'</td><td>'+typeDem(d)+'<br><small>'+lignesTxt(d.agent,d.du,d.au)+'</small></td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+esc(d.cree||'')+'</td><td>'+st+(autres.length&&d.statut==='attente'?'<br><small style="color:var(--bad)">Déjà absent : '+esc([...new Set(autres)].join(', '))+'</small>':'')+'</td><td>'+(d.statut==='attente'?'<button class="main dv">Valider</button> <button class="dr">Refuser</button>':'<button class="dz">Supprimer</button>')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="note">Aucune demande.</td></tr>');
   majBadge()}
+function renderSignalBadge(){const adm=!document.body.classList.contains('ro');const n=(S.signalements||[]).filter(g=>etatSignal(g).st==='nouveau').length,a=document.querySelector('#nav a[href="#signal"]');if(a)a.textContent='Signalements'+(n&&adm?' ('+n+')':'')}
 function majBadge(){const n=(S.demandes||[]).filter(d=>d.statut==='attente').length,a=document.querySelector('#nav a[href="#demandes"]');if(a)a.textContent='Demandes'+(n?' ('+n+')':'')}
 async function traiterDemande(id,act){
   const d=(S.demandes||[]).find(x=>x.id===id);if(!d||!db)return;const {id:_,...b}=d;
@@ -1042,7 +1144,8 @@ function renderPal(){
   const q=($('palQ').value||'').toLowerCase();
   const l=blocs().filter(t=>!q||t.nom.toLowerCase().includes(q));
   const mt=Object.entries(SPEC).map(([k,v])=>'<div class="pal '+v.cat+'" data-src="p" data-id="'+k+'">'+v.ico+' '+v.lib+'<small>à décrire en la posant · '+v.d+' min</small></div>').join('');
-  $('palList').innerHTML=mt+(l.length?l.map(t=>'<div class="pal'+(t.qui==='Entretien'?' e':'')+'" data-src="p" data-id="'+esc(t.id)+'">'+esc(t.nom)+'<small>'+esc(t.duree)+' min · '+esc(t.qui||'')+'</small></div>').join(''):'')}
+  const wt=travauxAPlacer().filter(w=>!q||w.nom.toLowerCase().includes(q)).map(w=>'<div class="pal maint" data-src="p" data-id="W:'+esc(w.id)+'">🔧 '+esc(w.nom)+'<small>travaux à placer · '+(+w.duree||60)+' min'+(w.voulu?' · pour le '+dfr(w.voulu):'')+(w.sid?' · signalé':'')+'</small></div>').join('');
+  $('palList').innerHTML=(wt?'<div class="palh">Travaux à placer</div>'+wt+'<div class="palh">Blocs</div>':'')+mt+(l.length?l.map(t=>'<div class="pal'+(t.qui==='Entretien'?' e':'')+'" data-src="p" data-id="'+esc(t.id)+'">'+esc(t.nom)+'<small>'+esc(t.duree)+' min · '+esc(t.qui||'')+'</small></div>').join(''):'')}
 
 /* ---------- modifications d'une journée ---------- */
 function modifier(fn){modifierDate(V.date,fn)}
@@ -1068,6 +1171,7 @@ function estTravaux(t){return !!t&&(!!t.trav||!(t.jours||[]).some(Boolean))}
 function deposer(src,id,k,s){
   if(CUR.ctx==='hebdo'){deposerHebdo(src,id,k,s);return}
   if(CUR.ctx==='type'){
+    if(src==='p'&&String(id).startsWith('W:')){toast('Un travail se pose sur une date (vue Jour ou Semaine), pas dans la semaine type');return}
     modifierType(arr=>{
       if(src==='p'&&id==='__MAINT'){toast('Une maintenance se pose sur une date (vue Jour ou Semaine), pas dans la semaine type');return}
       if(src==='p'&&SPEC[id]){if(!k)return;arr.push({id:uid(),l:k,s,e:s+SPEC[id].d,nom:SPEC[id].nom.replace(/ : $/,''),tid:'',cat:SPEC[id].cat,sem:V.tsem?String(V.tsem):''});return}
@@ -1077,16 +1181,20 @@ function deposer(src,id,k,s){
       const L=b.e-b.s;b.l=k;b.s=s;b.e=s+L});
     return}
   modifier(d=>{
-    if(src==='p'&&SPEC[id]){if(!k)return;const nid=uid();d.items.push(itemSpec(id,{id:nid,agent:k,s,e:s+SPEC[id].d}));setTimeout(()=>ouvrir('i',nid),50)}
+    if(src==='p'&&String(id).startsWith('W:')){const w=travW(id.slice(2));if(!w||!k)return;d.items.push(itemTravail(w,{id:uid(),agent:k,s,e:s+(+w.duree||60)}))}
+    else if(src==='p'&&SPEC[id]){if(!k)return;const nid=uid();d.items.push(itemSpec(id,{id:nid,agent:k,s,e:s+SPEC[id].d}));setTimeout(()=>ouvrir('i',nid),50)}
     else if(src==='p'){const t=tache(id);if(!t||!k)return;d.items.push({id:uid(),agent:k,s,e:s+(+t.duree||30),nom:t.nom,tid:t.id,trav:estTravaux(t)})}
     else if(src==='i'){const it=d.items.find(x=>x.id===id);if(!it)return;const L=it.e-it.s;
-      if(k){it.agent=k;it.s=s;it.e=s+L}else{d.items=d.items.filter(x=>x!==it);d.unplaced.push({id:it.id,nom:it.nom,tid:it.tid,duree:L,raison:'retirée à la main'})}}
+      if(k){it.agent=k;it.s=s;it.e=s+L}else{d.items=d.items.filter(x=>x!==it);d.unplaced.push({id:it.id,nom:it.nom,tid:it.tid,duree:L,raison:'retirée à la main',...garde(it)})}}
     else{const u=d.unplaced.find(x=>x.id===id);if(!u||!k)return;d.unplaced=d.unplaced.filter(x=>x!==u);
-      d.items.push({id:u.id,agent:k,s,e:s+(+u.duree||30),nom:u.nom,tid:u.tid,prog:String(u.tid||'').startsWith('P:')})}})}
+      d.items.push({id:u.id,agent:k,s,e:s+(+u.duree||30),nom:u.nom,tid:u.tid,prog:String(u.tid||'').startsWith('P:'),...garde(u)})}})}
+/* champs à conserver quand un bloc passe de placé à non placé (et inversement) */
+function garde(x){const o={};['trav','maint','cat','wid','fait','de'].forEach(k=>{if(x[k]!=null&&x[k]!==false&&x[k]!=='')o[k]=x[k]});return o}
 
 /* ---------- glisser-déposer (souris et doigt) ---------- */
 let G=null;
 function trouver(src,id){
+  if(src==='p'&&String(id).startsWith('W:')){const w=travW(id.slice(2));return w&&{id,nom:w.nom,duree:+w.duree||60,maint:true,cat:'maint'}}
   if(src==='p'){if(SPEC[id])return {id,nom:SPEC[id].nom,duree:SPEC[id].d,maint:SPEC[id].cat==='maint',cat:SPEC[id].cat};const t=tache(id);return t&&{id:t.id,nom:t.nom,duree:t.duree}}
   return src==='i'?CUR.items.find(x=>x.id===id):CUR.unplaced.find(x=>x.id===id)}
 function down(ev){
@@ -1310,7 +1418,7 @@ function ouvrirSemAgent(l0,nom){let tot=0;
 document.addEventListener('click',e=>{const b=e.target.closest('.semh [data-sw]');if(b)ouvrirSemAgent(b.dataset.sw,b.dataset.nom)});
 $('swX').onclick=()=>$('swDlg').close();
 $('swVoir').onclick=()=>{const l0=$('swDlg').dataset.l0;$('swDlg').close();V.h0=l0;V.date=l0;location.hash='hebdo';render()};
-const VUES=['moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
+const VUES=['signal','moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
 function render(force){
   document.documentElement.style.setProperty('--ppm',V.ppm+'px');
   V.view=vueAutorisee(V.view);
@@ -1318,11 +1426,12 @@ function render(force){
   $('jw').hidden=!['jour','type','hebdo'].includes(V.view);
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+V.view));
   if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='heures')renderHeures();else if(V.view==='demandes')renderDemandes();else if(V.view==='moi')renderMoi();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
-  else if(V.view==='reglages')renderReglages(force);else renderListes();
-  majBadge();
+  else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else renderListes();
+  majBadge();if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function vueAutorisee(v){const r=document.body.dataset.role;
-  if(r==='agent')return ['moi','jour','hebdo'].includes(v)?v:'moi';
+  if(r==='mns')return 'signal';
+  if(r==='agent')return ['moi','jour','hebdo','signal'].includes(v)?v:'moi';
   if(v==='moi')return 'jour';if(v==='demandes'&&r!=='modif')return 'jour';return v}
 function route(){const h=location.hash.slice(1);if(VUES.includes(h))V.view=h;const ok=vueAutorisee(V.view);if(ok!==V.view){V.view=ok;history.replaceState(null,'','#'+ok)}render(true)}
 function aller(s){V.date=s;V.w0=null;V.h0=null;V.r0=null;if(V.view!=='jour'){V.view='jour';if(location.hash!=='#jour')location.hash='jour'}render()}
@@ -1558,6 +1667,46 @@ $('pSem').onclick=()=>{const l0=lundi(V.date);faireLePdf('Planning_semaine_'+l0+
 $('impL').onclick=()=>faireLePdf('Planning_type_horaires.pdf',doc=>pageLignes(doc));
 $('impH').onclick=()=>{const w0=V.w0||lundi(V.date);faireLePdf('Horaires_'+w0+'.pdf',doc=>pageHoraires(doc,w0))};
 
+
+/* ---------- travaux à faire : boutons ---------- */
+$('wAdd').onclick=()=>{const nom=$('wNom').value.trim();if(!nom){toast('Indique le travail');$('wNom').focus();return}
+  ajouterTravail({nom,detail:$('wDet').value.trim(),duree:Math.max(15,+$('wDur').value||60),voulu:$('wVoulu').value||''});
+  $('wNom').value='';$('wDet').value='';$('wVoulu').value='';toast('Travail ajouté : il est dans la colonne Blocs (vue Jour ou Semaine)')};
+$('wTous').onclick=()=>{V.wTous=!V.wTous;renderListeTravaux()};
+function faitTravail(id,oui){const w=travW(id);if(!w)return;const e=etatTravail(w),auj=iso(new Date());
+  if(e.pose&&!e.pose.np)modifierDate(e.pose.s,d=>{const x=d.items.find(y=>y.id===e.pose.x.id);if(x){x.fait=oui;if(oui)x.trav=true}});
+  majTravail(id,{fait:oui?(e.pose&&!e.pose.np?e.pose.s:auj):null})}
+$('wt').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();V.date=g.dataset.go;location.hash='jour';return}
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=tr.dataset.id,w=travW(id);if(!w)return;
+  if(e.target.closest('[data-wpl]')){V.date=w.voulu||iso(new Date());location.hash='jour';setTimeout(()=>toast('Fais glisser « '+w.nom+' » depuis la colonne Blocs sur la journée'),300)}
+  else if(e.target.closest('[data-wok]'))faitTravail(id,true);
+  else if(e.target.closest('[data-wko]'))faitTravail(id,false);
+  else if(e.target.closest('[data-wdel]'))confirmer(e.target.closest('[data-wdel]'),()=>{(S.signalements||[]).filter(g=>g.wid===id).forEach(g=>majSignal(g.id,{wid:null}));supprimer('travaux',id)},'Supprimer ?')});
+
+/* ---------- signalements : boutons ---------- */
+$('gTous').onclick=()=>{V.gTous=!V.gTous;renderSignal()};
+$('gEnv').onclick=async()=>{const o={date:$('gDate').value||iso(new Date()),qui:$('gQui').value.trim(),lieu:$('gLieu').value.trim(),depuis:$('gDepuis').value,urgent:$('gUrg').checked,detail:$('gDet').value.trim()};
+  if(!o.qui){toast('Indique votre nom');$('gQui').focus();return}
+  try{localStorage.setItem('planningNomSignal',o.qui)}catch(e){}
+  if(!o.detail){toast('Décris le problème');$('gDet').focus();return}
+  const b=$('gEnv');b.disabled=true;
+  try{if(typeof api==='function'){await api('signal',o);await db.charger(true)}else ajouter('signalements',{...o,cree:new Date().toISOString().slice(0,16).replace('T',' ')});
+    $('gLieu').value='';$('gDet').value='';$('gUrg').checked=false;$('gDepuis').selectedIndex=0;toast('Signalement envoyé au service technique')}
+  catch(x){toast('Envoi impossible ('+(x.code||'erreur')+')')}
+  b.disabled=false};
+$('gListe').addEventListener('click',e=>{const c=e.target.closest('.sig[data-id]');if(!c)return;const id=c.dataset.id,g=(S.signalements||[]).find(x=>x.id===id);if(!g)return;const auj=iso(new Date());
+  if(e.target.closest('[data-gvu]'))majSignal(id,{vu:auj});
+  else if(e.target.closest('[data-gtr]')){const court=g.detail.length>70?g.detail.slice(0,67)+'…':g.detail;
+    const wid=ajouterTravail({nom:(g.lieu?g.lieu+' : ':'')+court,detail:g.detail,duree:60,voulu:g.prevu||'',sid:id});
+    majSignal(id,{wid,vu:g.vu||auj});toast('Travail créé : il est dans la colonne Blocs, à poser sur une journée')}
+  else if(e.target.closest('[data-grep]')){if(g.wid&&travW(g.wid))faitTravail(g.wid,true);majSignal(id,{repare:auj,repareMain:true,vu:g.vu||auj})}
+  else if(e.target.closest('[data-gro]')){if(g.wid&&travW(g.wid))faitTravail(g.wid,false);majSignal(id,{repare:null,repareMain:null})}
+  else if(e.target.closest('[data-gno]')){const t=prompt('Réponse visible par les MNS :',g.note||'');if(t!==null)majSignal(id,{note:t.trim()||null,vu:g.vu||auj})}
+  else if(e.target.closest('[data-gdel]'))confirmer(e.target.closest('[data-gdel]'),()=>supprimer('signalements',id),'Supprimer ?')});
+$('gListe').addEventListener('change',e=>{const i=e.target.closest('[data-gpr]');if(!i)return;const id=i.closest('.sig').dataset.id,g=(S.signalements||[]).find(x=>x.id===id);
+  majSignal(id,{prevu:i.value||null,prevuMain:i.value?true:null,vu:g&&g.vu||iso(new Date())});
+  if(g&&g.wid&&i.value){const w=travW(g.wid);if(w&&!w.voulu)majTravail(g.wid,{voulu:i.value})}});
+
 /* ---------- données ---------- */
 function etat(t){$('etat').textContent=t}
 async function connecter(){
@@ -1566,15 +1715,17 @@ async function connecter(){
   if(!d){S.taches=clone(TACHES_LOCALES);inval();render(true);etat('Mode consultation : connecte-toi à Claude pour enregistrer les modifications.');return}
   abonner(d)}
 function abonner(d){
-  db=d;const recus=new Set(),N=7;
+  db=d;const recus=new Set(),N=9;
   const tm0=setTimeout(()=>{if(recus.size<N)etat('Les données ne sont pas encore joignables, l\'affichage peut être incomplet.')},10000);
   const ok=(k,m)=>{if(!m.fromCache)recus.add(k);if(recus.size>=N){clearTimeout(tm0);etat('')}};
   const err=e=>{clearTimeout(tm0);etat('Connexion aux données perdue ('+(e&&e.code||'erreur')+'). Recharge la page.')};
-  const maj=()=>{inval();render()};
+  const maj=()=>{inval();render();syncSignalements()};
   db.doc('config/main').onSnapshot(s=>{if(s.exists)S.config={...clone(DEF_CONFIG),...clone(s.data())};ok('c',s.metadata);maj()},err);
   const liste=(coll,key,f)=>db.collection(coll).onSnapshot(q=>{f(q.docs);ok(key,q.metadata);maj()},err);
   liste('taches','t',ds=>S.taches=ds.map(x=>({id:x.id,...clone(x.data())})).sort((a,b)=>(a.ord||0)-(b.ord||0)));
   liste('absences','a',ds=>S.absences=ds.map(x=>({id:x.id,...clone(x.data())})));
+  liste('travaux','w',ds=>S.travaux=ds.map(x=>({id:x.id,...clone(x.data())})));
+  liste('signalements','g',ds=>S.signalements=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('demandes','m',ds=>S.demandes=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('prog','p',ds=>S.prog=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('days','d',ds=>{S.days={};ds.forEach(x=>{const v=x.data();S.days[x.id]={items:clone(v.items||[]),unplaced:clone(v.unplaced||[])}})});
@@ -1619,7 +1770,8 @@ async function connecterServeur(){
   document.body.classList.toggle('ro',ROLE!=='modif');
   etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
-  const diato=()=>api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
+  if(ROLE==='mns'){document.title='Signalements techniques';document.querySelector('header h1').firstChild.textContent='Signalements techniques '}
+  const diato=()=>ROLE==='mns'?Promise.resolve():api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
   try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif'){comptes();migrations()}}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
   if(!connecterServeur.t){
     connecterServeur.t=setInterval(()=>{const f=document.activeElement;if(!G&&!GR&&!$('dlg').open&&!(f&&f.matches('input,select,textarea'))&&!document.hidden)d.charger().catch(()=>{})},20000);
@@ -1651,8 +1803,16 @@ $('quitter').onclick=async()=>{try{await api('logout',{})}catch(e){}history.repl
 /* comptes des agents (Réglages) et demandes envoyées par un agent */
 async function comptes(){
   let L=[];try{L=(await api('comptes')).agents||[]}catch(e){return}
-  const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom);
+  const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom),M=L.filter(x=>x.startsWith('mns:'));
+  $('cMns').innerHTML='<tr><th>Compte MNS</th><th>Nouveau mot de passe</th><th></th></tr>'+M.map(n=>'<tr data-ag="'+esc(n)+'"><td class="name">'+esc(n.slice(4))+' <small>✓ actif</small></td><td><input type="text" class="cp" autocomplete="off" style="width:180px" aria-label="Mot de passe"></td><td><button class="main cs">Enregistrer</button> <button class="del cx">Supprimer</button></td></tr>').join('')+
+    '<tr data-new="1"><td><input type="text" class="cn" maxlength="60" placeholder="Nom du compte (ex. MNS)" style="width:180px"></td><td><input type="text" class="cp" autocomplete="off" style="width:180px" placeholder="Mot de passe"></td><td><button class="main cs">Créer le compte</button></td></tr>';
   $('cComptes').innerHTML='<tr><th>Agent</th><th>Compte</th><th>Nouveau mot de passe</th><th></th></tr>'+ags.map(n=>'<tr data-ag="'+esc(n)+'"><td class="name">'+esc(n)+'</td><td>'+(L.includes(n)?'✓ actif':'aucun')+'</td><td><input type="text" class="cp" autocomplete="off" style="width:180px" aria-label="Mot de passe de '+esc(n)+'"></td><td><button class="main cs">Enregistrer</button> '+(L.includes(n)?'<button class="del cx">Supprimer</button>':'')+'</td></tr>').join('')}
+$('cMns').addEventListener('click',async e=>{const tr=e.target.closest('tr');if(!tr||!e.target.classList.contains('cs')&&!e.target.classList.contains('cx'))return;
+  const ag=tr.dataset.new?'mns:'+tr.querySelector('.cn').value.trim():tr.dataset.ag;
+  if(ag==='mns:'){toast('Indique le nom du compte');return}
+  if(e.target.classList.contains('cx')){confirmer(e.target,async()=>{try{await api('compte',{agent:ag,mdp:''});toast('Compte supprimé');comptes()}catch(x){toast(x.code)}},'Supprimer');return}
+  const m=tr.querySelector('.cp').value;if(!m){toast('Indique un mot de passe');return}
+  try{await api('compte',{agent:ag,mdp:m});toast('Compte '+ag.slice(4)+' enregistré');comptes()}catch(x){toast(x.code)}});
 $('cComptes').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-ag]');if(!tr)return;const ag=tr.dataset.ag;
   if(e.target.classList.contains('cs')){const m=tr.querySelector('.cp').value;if(!m){toast('Indique un mot de passe');return}
     try{await api('compte',{agent:ag,mdp:m});toast('Compte de '+ag+' enregistré');comptes()}catch(x){toast(x.code)}}

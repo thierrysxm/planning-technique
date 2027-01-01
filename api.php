@@ -44,6 +44,22 @@ function prevenir(array $cfg, array $d): bool {
     return @mail($dest, mb_encode_mimeheader($sujet, 'UTF-8'), $corps, $entetes, '-f' . $exp);
 }
 
+function prevenirSignal(array $cfg, array $d): bool {
+    $dest = trim((string)($cfg['mail_admin'] ?? ''));
+    if ($dest === '' || !filter_var($dest, FILTER_VALIDATE_EMAIL)) return false;
+    $exp = trim((string)($cfg['mail_expediteur'] ?? ''));
+    if ($exp === '' || !filter_var($exp, FILTER_VALIDATE_EMAIL)) $exp = 'planning@' . preg_replace('/^www\./', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $lien = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/#signal';
+    $sujet = ($d['urgent'] ? 'URGENT - ' : '') . 'Signalement technique : ' . ($d['lieu'] !== '' ? $d['lieu'] : 'problème') . ' (' . $d['qui'] . ')';
+    $corps = "Bonjour,\n\n" . $d['qui'] . " signale un problème technique" . ($d['urgent'] ? " URGENT" : "") . ".\n\n"
+        . "Date : " . implode('/', array_reverse(explode('-', $d['date']))) . "\n"
+        . ($d['lieu'] !== '' ? "Lieu / équipement : " . $d['lieu'] . "\n" : '')
+        . "Depuis : " . $d['depuis'] . "\n\n" . $d['detail'] . "\n\nPour le suivre : " . $lien . "\n\n-- Planning du service technique\n";
+    $entetes = 'From: Planning technique <' . $exp . ">\r\n"
+        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    return @mail($dest, mb_encode_mimeheader($sujet, 'UTF-8'), $corps, $entetes, '-f' . $exp);
+}
+
 if (!is_file(__DIR__ . '/config.php')) sortie(['erreur' => 'config.php manquant'], 500);
 $cfg = require __DIR__ . '/config.php';
 
@@ -108,7 +124,12 @@ switch ($action) {
         $agent = null;
         if (!$nouveau && $mdp !== '') {
             foreach ($pdo->query('SELECT agent, hash FROM planning_comptes') as $c) {
-                if (password_verify($mdp, $c['hash'])) { $nouveau = 'agent'; $agent = $c['agent']; break; }
+                if (password_verify($mdp, $c['hash'])) {
+                    // les comptes « mns:Nom » sont ceux des maîtres-nageurs (onglet Signalements seulement)
+                    if (strncmp($c['agent'], 'mns:', 4) === 0) { $nouveau = 'mns'; $agent = substr($c['agent'], 4); }
+                    else { $nouveau = 'agent'; $agent = $c['agent']; }
+                    break;
+                }
             }
         }
         if (!$nouveau) { sleep(1); sortie(['erreur' => 'mot de passe'], 403); }
@@ -125,7 +146,7 @@ switch ($action) {
 
 if (!$role) sortie(['erreur' => 'non connecté'], 401);
 
-$collections = ['config', 'taches', 'absences', 'prog', 'days', 'type', 'demandes'];
+$collections = ['config', 'taches', 'absences', 'prog', 'days', 'type', 'demandes', 'travaux', 'signalements'];
 
 switch ($action) {
     case 'tout':
@@ -146,6 +167,8 @@ switch ($action) {
             $d = json_decode($r['data'], true);
             // un agent ne voit que ses propres demandes de congés
             if ($r['coll'] === 'demandes' && $role === 'agent' && (($d['agent'] ?? '') !== $moi)) continue;
+            // un MNS ne reçoit que les signalements
+            if ($role === 'mns' && $r['coll'] !== 'signalements') continue;
             $res[] = ['c' => $r['coll'], 'id' => $r['id'], 'd' => $d];
         }
         sortie(['docs' => $res]);
@@ -167,6 +190,23 @@ switch ($action) {
         }
         $pdo->prepare('INSERT INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')->execute(['demandes', $id, json_encode($doc, JSON_UNESCAPED_UNICODE)]);
         $mail = prevenir($cfg, $doc);
+        sortie(['ok' => true, 'id' => $id, 'mail' => $mail]);
+
+    case 'signal':
+        // signalement d'un problème technique (MNS, techniciens ou responsable)
+        if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
+        if (!in_array($role, ['mns', 'agent', 'modif'], true)) sortie(['erreur' => 'non autorisé'], 403);
+        $date = (string)($corps['date'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = date('Y-m-d');
+        $detail = trim(mb_substr((string)($corps['detail'] ?? ''), 0, 2000));
+        $qui = trim(mb_substr((string)($corps['qui'] ?? ''), 0, 60));
+        if ($detail === '' || $qui === '') sortie(['erreur' => 'nom et détail obligatoires'], 400);
+        $doc = ['date' => $date, 'qui' => $qui, 'lieu' => trim(mb_substr((string)($corps['lieu'] ?? ''), 0, 120)),
+                'depuis' => mb_substr((string)($corps['depuis'] ?? ''), 0, 60), 'urgent' => !empty($corps['urgent']),
+                'detail' => $detail, 'cree' => date('Y-m-d H:i'), 'par' => ($role === 'modif' ? 'responsable' : (string)$moi)];
+        $id = 'g' . date('YmdHis') . bin2hex(random_bytes(3));
+        $pdo->prepare('INSERT INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')->execute(['signalements', $id, json_encode($doc, JSON_UNESCAPED_UNICODE)]);
+        $mail = $role === 'modif' ? false : prevenirSignal($cfg, $doc);
         sortie(['ok' => true, 'id' => $id, 'mail' => $mail]);
 
     case 'demande_suppr':
