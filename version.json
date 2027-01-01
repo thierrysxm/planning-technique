@@ -1,1 +1,1 @@
-{"version":"2027-01-01.41","fichiers":["index.html","api.php"],"notes":"Travaux créés dans l onglet Travaux puis posés en blocs ; onglet Signalements pour les MNS (comptes MNS dans Réglages), suivi vu / prévu / réparé, mail au responsable."}
+{"version":"2027-01-01.42","fichiers":["index.html","api.php"],"notes":"Signalements : les MNS choisissent leur nom dans une liste (Réglages > Noms des MNS). Correctif : l enregistrement des Réglages ne perd plus les autres paramètres."}

@@ -223,7 +223,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <p class="note">Un problème sur un équipement, une fuite, une lumière, une porte… Décris-le ici : le service technique le voit, le programme et indique quand il est réparé.</p>
 <div id="gF" class="gform">
 <label>Date de la demande <input type="date" id="gDate"></label>
-<label>Votre nom <input id="gQui" maxlength="60" autocomplete="name" placeholder="Prénom Nom"></label>
+<label>Votre nom <select id="gQuiSel" hidden></select><input id="gQui" maxlength="60" autocomplete="name" placeholder="Prénom Nom"></label>
 <label class="gl">Lieu / équipement <input id="gLieu" maxlength="120" placeholder="Ex. : douche vestiaire hommes, projecteur du bassin sportif"></label>
 <label>Depuis quand ? <select id="gDepuis"><option>Aujourd’hui</option><option>Quelques jours</option><option>Plus d’une semaine</option><option>Plus d’un mois</option><option>Depuis longtemps (revient souvent)</option></select></label>
 <label class="chk"><input type="checkbox" id="gUrg"> Urgent : sécurité des baigneurs ou du personnel</label>
@@ -270,7 +270,7 @@ body[data-role=agent] .noag{display:none!important}
 .gform{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
 .gform label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.gform .gl{grid-column:1/-1}
 .gform .chk{flex-direction:row;align-items:center;gap:8px;font-weight:400}.gform input,.gform select,.gform textarea{font:inherit;min-height:40px;width:100%;box-sizing:border-box}
-.gform .chk input{width:auto;min-height:0}.gform textarea{min-height:90px}
+.gform .chk input{width:auto;min-height:0}.gform label>select+input{margin-top:6px}.gform [hidden]{display:none!important}.gform textarea{min-height:90px}
 .wform{grid-template-columns:2fr 2fr auto auto auto}
 body[data-role=lecture] #gF,.ro #wF{display:none}
 body[data-role=mns] #nav a:not([href="#signal"]){display:none}
@@ -429,6 +429,8 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <p class="note">Chaque filtre est lavé au plus tard 28 jours après le dernier lavage (réglage des relevés). Si le débit calculé à partir des relevés du matin passe sous le mini, ou à moins de la marge au-dessus, le lavage est programmé le jeudi de la semaine suivante. Laisse le mini vide pour ne pas utiliser le débit. Le débit actuel est la moyenne des deux derniers relevés.</p>
 <div class="scroll" id="cDia"></div>
 <div class="bar"><label>Marge « proche du mini » <input type="number" id="cDmarge" min="0" max="50" step="1" style="width:70px"> %</label></div>
+<div class="noag"><h3>Noms des MNS</h3><p class="note">Un nom par ligne. Dans l’onglet Signalements, les MNS choisissent leur nom dans une liste (« Autre… » reste possible).</p>
+<textarea id="cMnsN" rows="6" style="width:100%;max-width:360px;font:inherit" placeholder="Julie Martin&#10;Paul Durand"></textarea><br><button class="main" id="cMnsOk">Enregistrer les noms</button></div>
 <div class="adm"><h3>Comptes des agents</h3><p class="note">Chaque agent se connecte avec son propre mot de passe (6 caractères minimum, différent des autres) : il voit le planning et « Mon espace » (demandes de congés, ses heures).</p><div class="scroll"><table class="tt" id="cComptes"></table></div>
 <h3>Comptes des MNS</h3><p class="note">Les maîtres-nageurs ne voient que l’onglet Signalements : ils y déclarent les problèmes techniques et suivent leur réparation. Un compte peut être partagé (ex. « MNS ») : chacun indique son nom dans le formulaire.</p>
 <div class="scroll"><table class="tt" id="cMns"></table></div></div>
@@ -506,7 +508,7 @@ const JOURS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const ROT=['L1','L2','L3','L4'];
 const LIGNES=['L1','L2','L3','L4','E'];
 const LNOM={L1:'Ligne 1',L2:'Ligne 2',L3:'Ligne 3',L4:'Ligne 4',E:'Entretien'};
-const DEF_CONFIG={start:'2027-01-11',cycle:'2027-01-11',
+const DEF_CONFIG={mns:[],start:'2027-01-11',cycle:'2027-01-11',
   agents:[{nom:'Agent 1',s1:'L1',poids:100,excl:''},{nom:'Agent 2',s1:'L2',poids:100,excl:''},{nom:'Agent 3',s1:'L3',poids:100,excl:''},{nom:'Agent 4',s1:'L4',poids:100,excl:''},{nom:'Agent 5',s1:'E',poids:100,excl:''}],
   horaires:{
     L1:['6:00-13:30','6:00-13:00','6:00-13:30','','','6:30-13:30','6:30-13:30'],
@@ -918,7 +920,11 @@ const LIBSIG={nouveau:'Envoyé',vu:'👀 Vu par la technique',traite:'🛠 Pris 
 function renderSignal(){
   const adm=document.body.dataset.role==='modif'||(!document.body.dataset.role&&!document.body.classList.contains('ro'));
   if(!$('gDate').value)$('gDate').value=iso(new Date());
-  if(!$('gQui').value){let n='';try{n=localStorage.getItem('planningNomSignal')||''}catch(e){}$('gQui').value=n||(document.body.dataset.role==='agent'?S.moi||'':'')}
+  const noms=(S.config.mns||[]).filter(Boolean),sel=$('gQuiSel');
+  if(sel.dataset.l!==noms.join('|')){sel.dataset.l=noms.join('|');let der='';try{der=localStorage.getItem('planningNomSignal')||''}catch(e){}
+    sel.innerHTML='<option value="">— Choisir votre nom —</option>'+noms.map(n=>'<option'+(n===der?' selected':'')+'>'+esc(n)+'</option>').join('')+'<option value="__autre">Autre…</option>'}
+  sel.hidden=!noms.length;$('gQui').hidden=noms.length&&sel.value!=='__autre';
+  if(!$('gQui').value&&!noms.length){let n='';try{n=localStorage.getItem('planningNomSignal')||''}catch(e){}$('gQui').value=n||(document.body.dataset.role==='agent'?S.moi||'':'')}
   const L=(S.signalements||[]).map(g=>({g,e:etatSignal(g)})),aff=V.gTous?L:L.filter(r=>r.e.st!=='repare');
   aff.sort((a,b)=>(b.g.date||'')<(a.g.date||'')?-1:(b.g.date||'')>(a.g.date||'')?1:0);
   $('gListe').innerHTML=aff.length?aff.map(({g,e})=>{
@@ -1390,13 +1396,13 @@ function renderReglages(force){
   $('dlT').innerHTML=[...new Set(S.taches.map(t=>t.nom).filter(Boolean))].sort().map(n=>'<option value="'+esc(n)+'">').join('');
   if(!force&&$('v-reglages').contains(document.activeElement))return;
   renderDiatoReg();
-  const c=S.config;$('cStart').value=c.start;$('cDebut').value=debutDecompte();$('cCycle').value=c.cycle||c.start;
+  const c=S.config;$('cMnsN').value=(c.mns||[]).join('\n');$('cStart').value=c.start;$('cDebut').value=debutDecompte();$('cCycle').value=c.cycle||c.start;
   $('cAg').innerHTML='<table class="tt"><tr><th>Agent</th><th>Ligne en semaine 1</th><th>Part du travail</th><th>Ne fait pas (séparer par des virgules)</th></tr>'+c.agents.map((a,i)=>'<tr><td><input type="text" id="cN'+i+'" value="'+esc(a.nom)+'" aria-label="Nom" style="width:130px"></td><td><select id="cL'+i+'" aria-label="Ligne en semaine 1">'+LIGNES.map(l=>'<option value="'+l+'"'+(a.s1===l?' selected':'')+'>'+LNOM[l]+'</option>').join('')+'</select></td><td><input type="number" id="cP'+i+'" min="10" max="100" step="10" value="'+esc(a.poids==null?100:a.poids)+'" style="width:76px" aria-label="Part du travail en pour cent"> %</td><td><input type="text" id="cE'+i+'" value="'+esc(a.excl||'')+'" list="dlT" style="width:300px" aria-label="Tâches qu\'il ne fait pas"></td></tr>').join('')+'</table>';
   $('cH').innerHTML='<tr><th>Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th></tr>'+LIGNES.map(l=>{
     const hs=c.horaires[l]||[];const tot=hs.reduce((x,v)=>x+travail(segsOf(v)),0);
     return '<tr><td class="name">'+LNOM[l]+'</td>'+JOURS.map((j,i)=>'<td><input type="text" style="width:150px" id="cH'+l+i+'" value="'+esc(hs[i]||'')+'" aria-label="'+LNOM[l]+' '+j+'"></td>').join('')+'<td>'+dur(tot)+'</td></tr>'}).join('')}
 function sauverReglages(){
-  const c={debut:$('cDebut').value||'',start:$('cStart').value||S.config.start,cycle:$('cCycle').value||$('cStart').value,
+  const c={...clone(S.config),debut:$('cDebut').value||'',start:$('cStart').value||S.config.start,cycle:$('cCycle').value||$('cStart').value,
     agents:S.config.agents.map((a,i)=>({nom:$('cN'+i).value.trim(),s1:$('cL'+i).value,poids:Math.min(100,Math.max(10,+$('cP'+i).value||100)),excl:$('cE'+i).value.trim()})),
     horaires:Object.fromEntries(LIGNES.map(l=>[l,JOURS.map((j,i)=>$('cH'+l+i).value.trim())])),
     diato:{marge:+$('cDmarge').value||0,...Object.fromEntries(['sportif','ludique','patau'].map(k=>[k,{min:+$('cDm_'+k).value||0}]))}};
@@ -1685,8 +1691,11 @@ $('wt').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)
 
 /* ---------- signalements : boutons ---------- */
 $('gTous').onclick=()=>{V.gTous=!V.gTous;renderSignal()};
-$('gEnv').onclick=async()=>{const o={date:$('gDate').value||iso(new Date()),qui:$('gQui').value.trim(),lieu:$('gLieu').value.trim(),depuis:$('gDepuis').value,urgent:$('gUrg').checked,detail:$('gDet').value.trim()};
-  if(!o.qui){toast('Indique votre nom');$('gQui').focus();return}
+$('gQuiSel').onchange=()=>{$('gQui').hidden=$('gQuiSel').value!=='__autre';if(!$('gQui').hidden)$('gQui').focus()};
+$('cMnsOk').onclick=()=>{const L=$('cMnsN').value.split('\n').map(x=>x.trim()).filter(Boolean);S.config={...S.config,mns:L};inval();render(true);if(db)ecrire(db.doc('config/main').set(S.config));toast('Noms des MNS enregistrés ('+L.length+')')};
+$('gEnv').onclick=async()=>{const sv=$('gQuiSel').hidden?'__autre':$('gQuiSel').value;
+  const o={date:$('gDate').value||iso(new Date()),qui:sv==='__autre'?$('gQui').value.trim():sv,lieu:$('gLieu').value.trim(),depuis:$('gDepuis').value,urgent:$('gUrg').checked,detail:$('gDet').value.trim()};
+  if(!o.qui){toast('Choisis ou indique votre nom');($('gQuiSel').hidden?$('gQui'):$('gQuiSel')).focus();return}
   try{localStorage.setItem('planningNomSignal',o.qui)}catch(e){}
   if(!o.detail){toast('Décris le problème');$('gDet').focus();return}
   const b=$('gEnv');b.disabled=true;

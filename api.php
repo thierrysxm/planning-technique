@@ -168,6 +168,7 @@ switch ($action) {
             // un agent ne voit que ses propres demandes de congés
             if ($r['coll'] === 'demandes' && $role === 'agent' && (($d['agent'] ?? '') !== $moi)) continue;
             // un MNS ne reçoit que les signalements
+            if ($role === 'mns' && $r['coll'] === 'config') { $res[] = ['c' => 'config', 'id' => $r['id'], 'd' => ['mns' => $d['mns'] ?? []]]; continue; }
             if ($role === 'mns' && $r['coll'] !== 'signalements') continue;
             $res[] = ['c' => $r['coll'], 'id' => $r['id'], 'd' => $d];
         }
