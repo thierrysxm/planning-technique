@@ -225,6 +225,34 @@ body[data-role=agent] .noag{display:none!important}
 .sn{display:inline-block;background:var(--deep);color:#fff;border-radius:6px;padding:1px 7px;margin-right:6px}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
+#calProch{display:none}
+@media(max-width:640px){
+#v-moi>h2{display:none}
+#cal{grid-template-columns:24px repeat(7,minmax(0,1fr));gap:2px}
+#cal .ch{font-size:11px}
+#cal .cw{font-size:9px;font-weight:700;border-radius:5px}
+#cal .cd{min-height:54px;padding:3px 1px;font-size:10.5px;line-height:1.2;text-align:center;border-radius:6px;overflow:hidden}
+#cal .cd b{font-size:12px}#cal .cd .hh span{display:block}#cal .cd i{display:none}#cal .cd .hh+.hh{margin-top:2px;border-top:1px solid rgba(0,0,0,.15)}
+#cal .cd small{display:none}#cal em span{display:none}#cal em{font-size:12px}
+#calProch{display:block;margin:0 0 16px}#calProch h4{margin:4px 0 6px;font-size:15px}
+#calProch .pj{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:5px;background:var(--abs);cursor:pointer}
+#calProch .pj.m{background:var(--matin)}#calProch .pj.a{background:var(--aprem)}#calProch .pj.r{background:var(--repos)}
+#calProch .pjd{font-weight:700;min-width:96px}#calProch small{color:var(--mute)}#calProch em{font-style:normal;font-size:12px;color:#7a4a00}
+#moiF{flex-direction:column;align-items:stretch;gap:8px}
+#moiF label{display:flex;align-items:center;gap:8px}#moiF label input{flex:1;min-width:0}
+#moiF select,#moiF input,#moiF button{width:100%;min-height:44px;font-size:16px}
+#moiDem,#moiDem tbody,#moiDem tr,#moiDem td{display:block}
+#moiDem tr:first-child{display:none}
+#moiDem tr{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;padding:8px 12px;background:var(--card)}
+#moiDem td{border:none!important;padding:2px 0;text-align:left;white-space:normal}
+#moiDem td:first-child{font-weight:700;font-size:15px}
+#moiDem td[data-l]:not(:first-child)::before{content:attr(data-l) " : ";color:var(--mute);font-size:13px}
+#moiDem td:empty{display:none}
+#moiDem td:nth-child(2),#moiDem td:nth-child(3),#moiDem td:nth-child(4){display:inline-block;margin-right:14px}
+#v-moi:not([hidden]){display:flex;flex-direction:column}#v-moi>*{min-width:0}#calProch{order:-1}
+#moiH .hr th:nth-child(3),#moiH .hr td:nth-child(3),#moiH .hr th:nth-child(4),#moiH .hr td:nth-child(4),#moiH .hr th:nth-child(7),#moiH .hr td:nth-child(7),#moiH .hr th:nth-child(8),#moiH .hr td:nth-child(8){display:none}
+#moiH .hr{font-size:14px}
+}
 .semh{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px;margin:6px 0 16px}
 .semh span{border-radius:6px;padding:4px 6px;font-size:13px;background:var(--matin)}
 .semh span b{display:block;font-size:11px;color:var(--mute)}.semh .hi{background:#ffd3a8}.semh .lo{background:var(--aprem)}
@@ -246,6 +274,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <h3>Mon calendrier</h3>
 <div class="bar"><button id="calP" aria-label="Mois précédent">◀</button><strong id="calT"></strong><button id="calN" aria-label="Mois suivant">▶</button><span class="sp"></span><span id="calTot" class="pill"></span><button id="calPdf">Imprimer (PDF)</button></div>
 <div id="cal"></div>
+<div id="calProch"></div>
 <h3>Faire une demande</h3>
 <form id="moiF" class="bar"><select id="moiType" aria-label="Type de demande"><option value="conge">Congé</option><option value="horaire">Changement d'horaire</option></select><label>le / du <input type="date" id="moiDu" required></label><label id="moiAuL">au <input type="date" id="moiAu"></label><input type="time" id="moiDeb" aria-label="Arrivée" hidden><input type="time" id="moiFin" aria-label="Départ" hidden><span id="moiPrevu" class="note" hidden></span><input type="text" id="moiMot" placeholder="Motif (congés annuels, RTT…)" maxlength="200"><button class="main" type="submit">Envoyer la demande</button></form>
 <div class="scroll"><table class="tt" id="moiDem"></table></div>
@@ -847,19 +876,30 @@ function renderCal(nom){
     const dans=s.slice(0,7)===V.cM,a=s>=debutDecompte()?plan(s).agents.find(x=>x.nom===nom):null;let c='r',t='Repos';
     if(!a||s<debutDecompte()){c='x';t=''}
     else if(a.absent){c='x';t=a.motif}
-    else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=horTxt(a.segs||[a.seg]).replace(/ \/ /g,'<br>')+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
+    else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=hhCal(a.segs||[a.seg])+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
     if(wd(s)===0)h+='<div class="cw">S'+String(numSem(s)).padStart(2,'0')+'</div>';
     const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
     const clic=dans&&s>=debutDecompte()&&typeof api==='function';
-    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳ demande en attente</em>':'')+'</div>';
+    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳<span> demande en attente</span></em>':'')+'</div>';
     if(wd(s)===6&&addD(s,1).slice(0,7)>V.cM)break}
-  $('cal').innerHTML=h;$('calTot').textContent='Total du mois : '+dur(tot)}
+  $('cal').innerHTML=h;$('calTot').textContent='Total du mois : '+dur(tot);
+  // liste des 7 prochains jours (affichée sur téléphone)
+  let q='<h4>Mes 7 prochains jours</h4>',d1=auj<debutDecompte()?debutDecompte():auj;
+  for(let i=0;i<7;i++){const s=addD(d1,i),a=plan(s).agents.find(x=>x.nom===nom);let c='r',t='Repos';
+    if(!a){c='x';t=''}else if(a.absent){c='x';t=esc(a.motif||'Absent')}
+    else if(a.seg){c=a.seg[0]<720?'m':'a';t='<b>'+horTxt(a.segs||[a.seg])+'</b> <small>'+dur(travail(a.segs||[a.seg]))+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+'</small>'}
+    const dem=(S.demandes||[]).find(x=>x.agent===nom&&x.statut==='attente'&&x.du<=s&&x.au>=s);
+    const lib=s===auj?'Aujourd’hui':s===addD(auj,1)?'Demain':JOURS[wd(s)]+' '+toD(s).getDate()+' '+MOIS[+s.slice(5,7)-1].slice(0,4)+'.';
+    q+='<div class="pj '+c+'" data-d="'+s+'" role="button" tabindex="0"><span class="pjd">'+lib+'</span><span class="pjh">'+t+(dem?' <em>⏳ en attente</em>':'')+'</span></div>'}
+  $('calProch').innerHTML=q}
+const hhCal=g=>g.map(x=>'<span class="hh"><span>'+fmt(x[0])+'</span><i>–</i><span>'+fmt(x[1])+'</span></span>').join('');
 
 function renderMoi(){
   const nom=S.moi||'';$('moiNom').textContent=nom;
   const L=(S.demandes||[]).filter(d=>d.agent===nom).sort((a,b)=>a.du<b.du?1:-1);
   renderCal(nom);
   $('moiDem').innerHTML='<tr><th>Demande</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>'<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td>'+(d.type==='horaire'?'Horaire '+esc(d.debut)+'–'+esc(d.fin):'Congé')+'</td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+({attente:'En attente',validee:'✓ Validée',refusee:'Refusée'}[d.statut]||'')+'</td><td>'+(d.statut==='attente'?'<button class="mz">Annuler la demande</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune demande pour l\'instant.</td></tr>');
+  {const R=$('moiDem').rows,hs=[...R[0].cells].map(c=>c.textContent);[...R].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(hs[i])c.dataset.l=hs[i]}))}
   if(!V.mAn)V.mAn=+(S.config.start||iso(new Date())).slice(0,4);$('moiAn').value=V.mAn;
   $('moiH').innerHTML=nom?tableHeures(nom,V.mAn):''}
 
@@ -1549,6 +1589,7 @@ function ouvrirJourAgent(d){
   document.querySelector('input[name=cdType][value=horaire]').checked=true;$('cdH').hidden=false;
   $('calDlg').showModal()}
 $('cal').addEventListener('click',e=>{const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)});
+$('calProch').addEventListener('click',e=>{const c=e.target.closest('[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)});
 $('cal').addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.cd[data-d]');if(c&&ROLE==='agent')ouvrirJourAgent(c.dataset.d)}});
 document.querySelectorAll('input[name=cdType]').forEach(r=>r.onchange=()=>{$('cdH').hidden=document.querySelector('input[name=cdType]:checked').value!=='horaire'});
 $('cdX').onclick=()=>$('calDlg').close();
