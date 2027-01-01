@@ -1,1 +1,1 @@
-{"version":"2027-01-01.34","fichiers":["index.html","api.php"],"notes":"Mon espace adapté au téléphone : 7 prochains jours en haut, calendrier compact, formulaire pleine largeur, demandes en cartes, tableau des heures allégé."}
+{"version":"2027-01-01.35","fichiers":["index.html","api.php"],"notes":"Demandes : la ligne de chaque semaine est affichée (calendrier, formulaire, validation), alerte si ligne 1 (week-end travaillé)."}

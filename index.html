@@ -226,6 +226,9 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
+.l1w{display:inline-block;color:#8a3b00;background:#ffe3c7;border-radius:6px;padding:0 6px;font-weight:600}
+#cal .cw{flex-direction:column}#cal .cw small{font-size:11px;font-weight:700;opacity:.8}#cal .cw1{background:#ffe3c7;color:#8a3b00}
+#calProch .pjd small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
 @media(max-width:640px){
 #v-moi>h2{display:none}
 #cal{grid-template-columns:24px repeat(7,minmax(0,1fr));gap:2px}
@@ -245,7 +248,7 @@ body[data-role=agent] .noag{display:none!important}
 #moiDem tr:first-child{display:none}
 #moiDem tr{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;padding:8px 12px;background:var(--card)}
 #moiDem td{border:none!important;padding:2px 0;text-align:left;white-space:normal}
-#moiDem td:first-child{font-weight:700;font-size:15px}
+#moiDem td:first-child{font-weight:700;font-size:15px}#moiDem .lg{font-weight:400;font-size:13px}
 #moiDem td[data-l]:not(:first-child)::before{content:attr(data-l) " : ";color:var(--mute);font-size:13px}
 #moiDem td:empty{display:none}
 #moiDem td:nth-child(2),#moiDem td:nth-child(3),#moiDem td:nth-child(4){display:inline-block;margin-right:14px}
@@ -276,7 +279,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <div id="cal"></div>
 <div id="calProch"></div>
 <h3>Faire une demande</h3>
-<form id="moiF" class="bar"><select id="moiType" aria-label="Type de demande"><option value="conge">Congé</option><option value="horaire">Changement d'horaire</option></select><label>le / du <input type="date" id="moiDu" required></label><label id="moiAuL">au <input type="date" id="moiAu"></label><input type="time" id="moiDeb" aria-label="Arrivée" hidden><input type="time" id="moiFin" aria-label="Départ" hidden><span id="moiPrevu" class="note" hidden></span><input type="text" id="moiMot" placeholder="Motif (congés annuels, RTT…)" maxlength="200"><button class="main" type="submit">Envoyer la demande</button></form>
+<form id="moiF" class="bar"><select id="moiType" aria-label="Type de demande"><option value="conge">Congé</option><option value="horaire">Changement d'horaire</option></select><label>le / du <input type="date" id="moiDu" required></label><label id="moiAuL">au <input type="date" id="moiAu"></label><input type="time" id="moiDeb" aria-label="Arrivée" hidden><input type="time" id="moiFin" aria-label="Départ" hidden><span id="moiPrevu" class="note" hidden></span><span id="moiLig" class="note"></span><input type="text" id="moiMot" placeholder="Motif (congés annuels, RTT…)" maxlength="200"><button class="main" type="submit">Envoyer la demande</button></form>
 <div class="scroll"><table class="tt" id="moiDem"></table></div>
 <h3>Mes heures</h3>
 <div class="bar"><label>Année <input type="number" id="moiAn" min="2026" max="2040" style="width:90px"></label></div>
@@ -854,7 +857,7 @@ function renderDemandes(){
   $('dmT').innerHTML='<tr><th>Agent</th><th>Demande</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>Demandé le</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>{
     const autres=S.absences.filter(a=>a.agent!==d.agent&&a.du<=d.au&&(a.au||a.du)>=d.du&&a.type!=='Horaire').map(a=>a.agent);
     const st={attente:'En attente',validee:'Validée',refusee:'Refusée'}[d.statut]||d.statut;
-    return '<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td class="name">'+esc(d.agent)+'</td><td>'+typeDem(d)+'</td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+esc(d.cree||'')+'</td><td>'+st+(autres.length&&d.statut==='attente'?'<br><small style="color:var(--bad)">Déjà absent : '+esc([...new Set(autres)].join(', '))+'</small>':'')+'</td><td>'+(d.statut==='attente'?'<button class="main dv">Valider</button> <button class="dr">Refuser</button>':'<button class="dz">Supprimer</button>')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="note">Aucune demande.</td></tr>');
+    return '<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td class="name">'+esc(d.agent)+'</td><td>'+typeDem(d)+'<br><small>'+lignesTxt(d.agent,d.du,d.au)+'</small></td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+esc(d.cree||'')+'</td><td>'+st+(autres.length&&d.statut==='attente'?'<br><small style="color:var(--bad)">Déjà absent : '+esc([...new Set(autres)].join(', '))+'</small>':'')+'</td><td>'+(d.statut==='attente'?'<button class="main dv">Valider</button> <button class="dr">Refuser</button>':'<button class="dz">Supprimer</button>')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="note">Aucune demande.</td></tr>');
   majBadge()}
 function majBadge(){const n=(S.demandes||[]).filter(d=>d.statut==='attente').length,a=document.querySelector('#nav a[href="#demandes"]');if(a)a.textContent='Demandes'+(n?' ('+n+')':'')}
 async function traiterDemande(id,act){
@@ -877,7 +880,7 @@ function renderCal(nom){
     if(!a||s<debutDecompte()){c='x';t=''}
     else if(a.absent){c='x';t=a.motif}
     else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]);if(dans)tot+=T;t=hhCal(a.segs||[a.seg])+'<small>'+dur(T)+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
-    if(wd(s)===0)h+='<div class="cw">S'+String(numSem(s)).padStart(2,'0')+'</div>';
+    if(wd(s)===0){const lg=(lignesDe(nom,s,s)[0]||{}).l||'';h+='<div class="cw'+(lg==='L1'?' cw1':'')+'" title="'+(LNOM[lg]||'')+'">S'+String(numSem(s)).padStart(2,'0')+(lg?'<small>'+esc(lg)+'</small>':'')+'</div>'}
     const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
     const clic=dans&&s>=debutDecompte()&&typeof api==='function';
     h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳<span> demande en attente</span></em>':'')+'</div>';
@@ -890,15 +893,21 @@ function renderCal(nom){
     else if(a.seg){c=a.seg[0]<720?'m':'a';t='<b>'+horTxt(a.segs||[a.seg])+'</b> <small>'+dur(travail(a.segs||[a.seg]))+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+'</small>'}
     const dem=(S.demandes||[]).find(x=>x.agent===nom&&x.statut==='attente'&&x.du<=s&&x.au>=s);
     const lib=s===auj?'Aujourd’hui':s===addD(auj,1)?'Demain':JOURS[wd(s)]+' '+toD(s).getDate()+' '+MOIS[+s.slice(5,7)-1].slice(0,4)+'.';
-    q+='<div class="pj '+c+'" data-d="'+s+'" role="button" tabindex="0"><span class="pjd">'+lib+'</span><span class="pjh">'+t+(dem?' <em>⏳ en attente</em>':'')+'</span></div>'}
+    q+='<div class="pj '+c+'" data-d="'+s+'" role="button" tabindex="0"><span class="pjd">'+lib+'<small>'+(a?LNOM[a.base]:'')+'</small></span><span class="pjh">'+t+(dem?' <em>⏳ en attente</em>':'')+'</span></div>'}
   $('calProch').innerHTML=q}
+/* ligne de l'agent semaine par semaine sur une période (la rotation est connue d'avance) */
+function lignesDe(nom,du,au){const a=S.config.agents.find(x=>x.nom===nom);if(!a||!du)return [];au=au&&au>=du?au:du;const r=[];
+  for(let s=lundi(du);s<=au;s=addD(s,7))r.push({s,n:numSem(s),l:ligneBase(S.config,a,s<du?du:s)});return r}
+function lignesTxt(nom,du,au,court){const L=lignesDe(nom,du,au);if(!L.length)return '';
+  const t=L.length>1?L.map(x=>'S'+String(x.n).padStart(2,'0')+' : '+LNOM[x.l].toLowerCase()).join(' · '):LNOM[L[0].l];
+  const l1=L.some(x=>x.l==='L1');return t+(l1?' <span class="l1w">⚠ ligne 1 : week-end travaillé</span>':'')}
 const hhCal=g=>g.map(x=>'<span class="hh"><span>'+fmt(x[0])+'</span><i>–</i><span>'+fmt(x[1])+'</span></span>').join('');
 
 function renderMoi(){
   const nom=S.moi||'';$('moiNom').textContent=nom;
   const L=(S.demandes||[]).filter(d=>d.agent===nom).sort((a,b)=>a.du<b.du?1:-1);
   renderCal(nom);
-  $('moiDem').innerHTML='<tr><th>Demande</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>'<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td>'+(d.type==='horaire'?'Horaire '+esc(d.debut)+'–'+esc(d.fin):'Congé')+'</td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+({attente:'En attente',validee:'✓ Validée',refusee:'Refusée'}[d.statut]||'')+'</td><td>'+(d.statut==='attente'?'<button class="mz">Annuler la demande</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune demande pour l\'instant.</td></tr>');
+  $('moiDem').innerHTML='<tr><th>Demande</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>'<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td>'+(d.type==='horaire'?'Horaire '+esc(d.debut)+'–'+esc(d.fin):'Congé')+'<br><small class="lg">'+lignesTxt(d.agent,d.du,d.au)+'</small></td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+({attente:'En attente',validee:'✓ Validée',refusee:'Refusée'}[d.statut]||'')+'</td><td>'+(d.statut==='attente'?'<button class="mz">Annuler la demande</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune demande pour l\'instant.</td></tr>');
   {const R=$('moiDem').rows,hs=[...R[0].cells].map(c=>c.textContent);[...R].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(hs[i])c.dataset.l=hs[i]}))}
   if(!V.mAn)V.mAn=+(S.config.start||iso(new Date())).slice(0,4);$('moiAn').value=V.mAn;
   $('moiH').innerHTML=nom?tableHeures(nom,V.mAn):''}
@@ -1273,6 +1282,8 @@ $('calP').onclick=()=>{const [y,m]=V.cM.split('-').map(Number);const d=new Date(
 $('calN').onclick=()=>{const [y,m]=V.cM.split('-').map(Number);const d=new Date(y,m,1);V.cM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderMoi()};
 $('moiType').onchange=()=>{const h=$('moiType').value==='horaire';$('moiAuL').hidden=h;$('moiDeb').hidden=!h;$('moiFin').hidden=!h;$('moiPrevu').hidden=!h;prevuMoi()};
 $('moiDu').addEventListener('change',()=>prevuMoi());
+function ligneMoi(){const du=$('moiDu').value,au=$('moiType').value==='horaire'?du:($('moiAu').value||du);$('moiLig').innerHTML=du?lignesTxt(S.moi,du,au):''}
+['moiDu','moiAu','moiType'].forEach(id=>$(id).addEventListener('change',ligneMoi));
 function prevuMoi(){if($('moiType').value!=='horaire'||!$('moiDu').value){$('moiPrevu').textContent='';return}const a=plan($('moiDu').value).agents.find(x=>x.nom===S.moi);$('moiPrevu').textContent=a&&a.seg?'Prévu ce jour : '+horTxt(a.segs||[a.seg]):'Ce jour : repos ou absent';if(a&&a.seg&&!$('moiDeb').value){$('moiDeb').value=tm(a.seg[0]);$('moiFin').value=tm(a.seg[1])}}
 $('moiAn').onchange=e=>{V.mAn=+e.target.value||V.mAn;renderMoi()};
 $('dmT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const b=e.target;
@@ -1584,7 +1595,7 @@ let CD=null;
 function ouvrirJourAgent(d){
   const a=plan(d).agents.find(x=>x.nom===S.moi);CD=d;
   $('cdTitre').textContent=titreJour(d).replace(/^./,c=>c.toUpperCase());
-  $('cdPrevu').textContent=a&&a.absent?'Prévu : absent ('+a.motif+')':a&&a.seg?'Prévu : '+horTxt(a.segs||[a.seg]):'Prévu : repos';
+  $('cdPrevu').innerHTML=esc(a&&a.absent?'Prévu : absent ('+a.motif+')':a&&a.seg?'Prévu : '+horTxt(a.segs||[a.seg]):'Prévu : repos')+'<br>'+lignesTxt(S.moi,d,d);
   $('cdDeb').value=a&&a.seg?tm(a.seg[0]):'';$('cdFin').value=a&&a.seg?tm(a.seg[1]):'';$('cdMot').value='';
   document.querySelector('input[name=cdType][value=horaire]').checked=true;$('cdH').hidden=false;
   $('calDlg').showModal()}
