@@ -298,7 +298,7 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
-#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:150px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
+#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
 body.apercu #moiF,body.apercu #moiFT,body.apercu #calPer,body.apercu #moiDem .mz{display:none!important}
 #moiVoir{font:inherit;font-weight:700;min-height:40px}
 body.vuemns .siga{display:none!important}body.vuemns #v-signal::before{content:'👁 Aperçu : voici ce que voient les MNS.';display:block;background:#eef5fb;border-radius:8px;padding:8px 10px;margin-bottom:8px}
@@ -1400,12 +1400,12 @@ const DIMREF='2027-01-10';   // un dimanche, pour appliquer la majoration dans l
 function totLigneType(l,brut){let t=0;for(let i=0;i<7;i++){const g=postesJ(S.config,l,i);if(g)t+=brut?travail(g):hCompte(S.config,i===6?DIMREF:'2027-01-04',travail(g))}return t}
 function renderLignes(){
   const rot=ROT.reduce((x,l)=>x+totLigneType(l),0)/ROT.length,rotB=ROT.reduce((x,l)=>x+totLigneType(l,true),0)/ROT.length;
-  let h='<tr><th class="name">Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th><th class="moyc">Moyenne / sem.<br><small>sur le cycle de 4 sem.</small></th></tr>';
+  let h='<tr><th class="name">Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th><th class="moyc">Moyenne / sem.<br><small>cycle de 4 sem.</small></th></tr>';
   LIGNES.forEach(l=>{let tot=0;const moy=ROT.includes(l)?rot:totLigneType(l),moyB=ROT.includes(l)?rotB:totLigneType(l,true);
     h+='<tr><td class="name">'+esc(nomLigne(l))+'</td>'+JOURS.map((j,i)=>{const g=postesJ(S.config,l,i);
       if(!g)return '<td class="r" data-hl="'+l+'" data-hj="'+i+'">Repos</td>';
       const T=travail(g);tot+=T;
-      return '<td class="'+(g[0][0]<720?'m':'a')+'" data-hl="'+l+'" data-hj="'+i+'">'+(g.length>1?g.map(x=>fmt(x[0])+'–'+fmt(x[1])).join('<br>'):fmt(g[0][0])+'<br>'+fmt(g[0][1]))+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td><td class="moyc"><b>'+dur(Math.round(moyB))+'</b><small>travaillées'+(ROT.includes(l)?' (4 lignes ÷ 4)':'')+'</small>'+(Math.round(moy)!==Math.round(moyB)?'<span class="mcm">'+dur(Math.round(moy))+'</span><small>comptées avec le dimanche majoré</small>':'')+'</td></tr>'});
+      return '<td class="'+(g[0][0]<720?'m':'a')+'" data-hl="'+l+'" data-hj="'+i+'">'+(g.length>1?g.map(x=>fmt(x[0])+'–'+fmt(x[1])).join('<br>'):fmt(g[0][0])+'<br>'+fmt(g[0][1]))+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td><td class="moyc"><b>'+dur(Math.round(moy))+'</b>'+(ROT.includes(l)?'<small>4 lignes ÷ 4</small>':'')+'</td></tr>'});
   $('lignesT').innerHTML=h}
 function pageLignes(doc){
   const COL={m:[198,235,189],a:[255,233,163],r:[246,180,173]};

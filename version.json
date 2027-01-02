@@ -1,1 +1,1 @@
-{"version":"2027-01-02.62","fichiers":["index.html","api.php"],"notes":"Moyenne du cycle : heures travaillées et heures comptées (dimanche majoré) affichées séparément."}
+{"version":"2027-01-02.63","fichiers":["index.html","api.php"],"notes":"Moyenne du cycle : retour à l affichage d un seul chiffre."}
