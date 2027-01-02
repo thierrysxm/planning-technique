@@ -236,7 +236,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 </style>
 <section id="v-bord" hidden>
 <div class="bar bdtop"><strong style="font-size:20px">Tableau de bord du centre</strong><span class="sp"></span>
-<label>Année <select id="bdAn"></select></label><label>Mois <select id="bdMois"></select></label>
+<label>Année <select id="bdAn"></select></label><label>Mois <select id="bdMois"></select></label><span id="bdDates" hidden><label>du <input type="date" id="bdDu"></label> <label>au <input type="date" id="bdAu"></label></span>
 <button id="bdRel">↻ Relire les relevés</button><button id="bdImp">Imprimer</button></div>
 <div class="jchips" id="bdOng"><button data-o="bord">Tableau de bord</button><button data-o="synth">Synthèse mensuelle</button><button data-o="prod">Produits, stocks et budget</button><button data-o="graph">Graphiques</button></div>
 <p id="bdMaj" class="note" style="margin:0 0 6px"></p>
@@ -300,7 +300,7 @@ body.apercu #moiF,body.apercu #moiFT,body.apercu #calPer,body.apercu #moiDem .mz
 body.vuemns .siga{display:none!important}body.vuemns #v-signal::before{content:'👁 Aperçu : voici ce que voient les MNS.';display:block;background:#eef5fb;border-radius:8px;padding:8px 10px;margin-bottom:8px}
 
 /* tableau de bord */
-.bdtop label{display:flex;align-items:center;gap:6px}.bdtop select{min-height:38px}
+.bdtop label{display:flex;align-items:center;gap:6px}#bdDates{display:flex;gap:6px}#bdDates[hidden]{display:none}#bdDates input{min-height:38px;font:inherit}.bdtop select{min-height:38px}
 #bdW h3{margin:18px 0 8px;font-size:16px}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.bgrid.b5{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .bc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-left:5px solid #257de0}
@@ -1939,7 +1939,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(demarrer):demarrer(window.clau
 /* ================= Tableau de bord : relevés de « conso » (lecture seule) ================= */
 /* Mêmes calculs que conso : consommation = écart entre deux index, répartie à parts égales sur les jours entre deux relevés ;
    stock = dernier stock compté + livraisons − utilisations ; prix en vigueur à la date (changements datés). */
-const BD={data:null,t:0,err:'',ch:[]};
+const BD={data:null,t:0,err:'',ch:[],gen:0};
 const PD_CONSO={dia_jours:21,dia_alerte:5,litres_baigneur:30,pct_sportif:60,pct_ludique:40,pct_patau:0,pct_jacuzzi:0,seuil_chlore:12,seuil_ph:8,seuil_dia:6,
   pu_chlore:0,pu_ph:0,pu_neutra:0,pu_dia:0,dia_sacs:2,dia_sacs_patau:1/3,seuil_neutra:2,neutra_m3:100,neutra_orange:20,neutra_depart_m3:40,neutra_depart_date:20261028};
 const IDXC={gaz:['Gaz','kWh'],elec:['Électricité','kWh'],eau_gen:['Eau (compteur général)','m³'],sportif:['Bassin sportif','m³'],ludique:['Bassin ludique','m³'],
@@ -2006,6 +2006,11 @@ function bTot(a,b){
   return T}
 function bBornes(an,mois){if(!mois)return [an+'-01-01',an+'-12-31'];const a=an+'-'+String(mois).padStart(2,'0')+'-01',fin=new Date(an,mois,0).getDate();return [a,an+'-'+String(mois).padStart(2,'0')+'-'+String(fin).padStart(2,'0')]}
 
+function anMoins1(d){const y=+d.slice(0,4)-1,m=d.slice(5,7),j=d.slice(8,10);return m==='02'&&j==='29'?y+'-02-28':y+d.slice(4)}
+function bChoix(){let a,b;
+  if(V.bMois===-1){a=V.bDu||BD.d0;b=V.bAu||BD.d1;if(b<a)[a,b]=[b,a]}else [a,b]=bBornes(V.bAn,V.bMois);
+  const enCours=b>BD.d1;if(enCours)b=BD.d1<a?a:BD.d1;
+  return {a,b,a2:anMoins1(a),b2:anMoins1(b),enCours}}
 /* nombres à la française */
 function nf(x,dec){if(x==null||!isFinite(x))return '–';const d=dec??(Math.abs(x)>=100?0:1);return x.toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:d})}
 const eur=x=>x==null?'–':x.toLocaleString('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
@@ -2025,19 +2030,24 @@ function renderBord(){
   if(!BD.J){w.innerHTML='<p class="note">Aucun relevé dans conso pour le moment.</p>';return}
   if(!V.bAn)V.bAn=Math.min(+iso(new Date()).slice(0,4),BD.ans[BD.ans.length-1]);if(V.bMois==null)V.bMois=0;if(!V.bOng)V.bOng='bord';
   $('bdAn').innerHTML=BD.ans.map(a=>'<option'+(a===V.bAn?' selected':'')+'>'+a+'</option>').join('');
-  $('bdMois').innerHTML='<option value="0">Toute l’année</option>'+MOISC.map((m,i)=>'<option value="'+(i+1)+'"'+(V.bMois===i+1?' selected':'')+'>'+m[0].toUpperCase()+m.slice(1)+'</option>').join('');
+  $('bdMois').innerHTML='<option value="0">Toute l’année</option>'+MOISC.map((m,i)=>'<option value="'+(i+1)+'"'+(V.bMois===i+1?' selected':'')+'>'+m[0].toUpperCase()+m.slice(1)+'</option>').join('')+'<option value="-1"'+(V.bMois===-1?' selected':'')+'>Dates au choix…</option>';
+  const lib=V.bMois===-1;$('bdDates').hidden=!lib;$('bdAn').parentNode.hidden=lib&&V.bOng==='bord';
+  if(lib){if(!V.bDu){V.bDu=BD.d1.slice(0,8)+'01';V.bAu=BD.d1}$('bdDu').value=V.bDu;$('bdAu').value=V.bAu;$('bdDu').min=$('bdAu').min=BD.d0;$('bdDu').max=$('bdAu').max=BD.d1}
   document.querySelectorAll('#bdOng button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===V.bOng));
   $('bdMaj').textContent='Relevés lus le '+BD.data.maj.split(' ').map((x,i)=>i?x.replace(':','h'):dfr(x)).join(' à ')+' · dernier relevé : '+dfr(BD.d1);
   $('bdMois').parentNode.hidden=V.bOng==='synth';
   BD.ch.forEach(c=>c.destroy());BD.ch=[];
-  if(V.bOng==='bord')w.innerHTML=bVueBord();else if(V.bOng==='synth')w.innerHTML=bVueSynth();else if(V.bOng==='prod')w.innerHTML=bVueProd();else{w.innerHTML=bVueGraph();bGraphs()}}
+  if(V.bOng==='bord')w.innerHTML=bVueBord();else if(V.bOng==='synth')w.innerHTML=bVueSynth();else if(V.bOng==='prod')w.innerHTML=bVueProd();else{w.innerHTML=bVueGraph();bGraphs(++BD.gen)}}
 
 /* ---------- vue 1 : tableau de bord ---------- */
 function bVueBord(){
-  const an=V.bAn,mo=V.bMois,[a,b]=bBornes(an,mo),[a2,b2]=bBornes(an-1,mo),T=bTot(a,b),P=bTot(a2,b2),per=(mo?MOISC[mo-1]+' ':'')+an,perP=(mo?MOISC[mo-1]+' ':'')+(an-1);
+  const an=V.bAn,mo=V.bMois,C=bChoix(),{a,b,a2,b2}=C,T=bTot(a,b),P=bTot(a2,b2);
+  const tout=(x,y)=>x.slice(5)==='01-01'&&y.slice(5)==='12-31',moisEntier=(x,y)=>x.slice(8)==='01'&&x.slice(0,7)===y.slice(0,7)&&+y.slice(8)===new Date(+y.slice(0,4),+y.slice(5,7),0).getDate();
+  const libP=(x,y)=>tout(x,y)?x.slice(0,4):moisEntier(x,y)?MOISC[+x.slice(5,7)-1]+' '+x.slice(0,4):'du '+dfr(x)+' au '+dfr(y);
+  const per=libP(a,b),perP=libP(a2,b2);
   const comp=k=>!!k&&(P.n[k]||0)>0&&(P.n[k]||0)>=0.8*(T.n[k]||0);
   const carte=(l,v,u,k,dec,cls)=>{const p=k?(k.startsWith('q:')?P.qte[k.slice(2)]:P[k]):null,kk=k&&k.startsWith('q:')?'prod':k;return '<div class="bc'+(cls?' '+cls:'')+'"><div class="bl">'+l+'</div><div class="bv">'+nf(v,dec)+'<small> '+u+'</small></div><div class="bs">'+(comp(kk)?perP+' : '+nf(p,dec)+' '+ecart(v,p):'&nbsp;')+'</div></div>'};
-  let h='<p class="note">Période : <b>'+per+'</b>'+(b>BD.d1?' (en cours : relevés jusqu’au '+dfr(BD.d1)+')':'')+'. Sous chaque chiffre : la même période de '+(an-1)+', quand elle est assez renseignée dans conso.</p>';
+  let h='<p class="note">Période : <b>'+per+'</b>'+(C.enCours?' (en cours : coupée au dernier relevé)':'')+'. Sous chaque chiffre : <b>'+perP+'</b>, les mêmes dates un an plus tôt, quand elles sont assez renseignées dans conso.</p>';
   h+='<div class="bgrid">'+carte('Gaz',T.gaz,'kWh','gaz')+carte('Électricité',T.elec,'kWh','elec')+carte('Eau (compteur général)',T.eau_gen,'m³','eau_gen')+carte('Fréquentation',T.freq,'entrées','freq',0)+'</div>';
   h+='<h3>Eau — consommation par compteur (m³)</h3><div class="bgrid b5">'+['sportif','ludique','patau','jacuzzi','are','puisage','ecs'].map(k=>carte(IDXC[k][0],T[k],'m³',k)).join('')+'</div>';
   const tx=T.requis?T.realise/T.requis*100:null;
@@ -2086,12 +2096,13 @@ const SERIES={freq:['Fréquentation','entrées',j=>j.v_freq],gaz:['Gaz','kWh',j=
 function bVueGraph(){
   if(!V.bGs)V.bGs=['freq','gaz','elec','eau_gen'];if(!V.bCmp)V.bCmp='gaz';
   const mo=V.bMois,opt=sel=>Object.keys(SERIES).map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+SERIES[k][0]+'</option>').join('');
-  return '<h3>'+(mo?'Le mois jour par jour — '+MOISC[mo-1]+' '+V.bAn:'L’année mois par mois — '+V.bAn)+'</h3><p class="note">Choisis les courbes (un graphique chacune, chacun à son échelle). '+(mo?'':'Choisis un mois en haut pour voir le détail jour par jour.')+'</p>'+
+  const lib=mo===-1,C=lib?bChoix():null;
+  return '<h3>'+(lib?'Jour par jour — du '+dfr(C.a)+' au '+dfr(C.b):mo?'Le mois jour par jour — '+MOISC[mo-1]+' '+V.bAn:'L’année mois par mois — '+V.bAn)+'</h3><p class="note">Choisis les courbes (un graphique chacune, chacun à son échelle). '+(mo?'':'Choisis un mois en haut pour voir le détail jour par jour.')+'</p>'+
     '<div class="bchips">'+Object.keys(SERIES).map(k=>'<label><input type="checkbox" data-bg="'+k+'"'+(V.bGs.includes(k)?' checked':'')+'> '+SERIES[k][0]+'</label>').join('')+'</div>'+
     '<div class="bcharts">'+V.bGs.map(k=>'<figure class="bfig"><figcaption>'+SERIES[k][0]+' <small>('+SERIES[k][1]+(SERIES[k][3]?', moyenne':'')+')</small></figcaption><div class="bcv"><canvas data-gc="'+k+'"></canvas></div></figure>').join('')+'</div>'+
     '<h3>Comparaison année contre année</h3><div class="bar"><label>Donnée <select id="bdCmp">'+opt(V.bCmp)+'</select></label></div><figure class="bfig bwide"><div class="bcv" style="height:300px"><canvas id="bdCmpC"></canvas></div></figure>'}
 function bSerie(k,a,b,parMois){const f=SERIES[k][2],moy=SERIES[k][3];
-  if(!parMois){const L=[],Vv=[];for(let s=a;s<=b;s=addD(s,1)){const j=BD.J[s];L.push(toD(s).getDate());const v=j?f(j):null;Vv.push(v==null?null:Math.round(v*100)/100)}return {L,V:Vv}}
+  if(!parMois){const L=[],Vv=[],plus=a.slice(0,7)!==b.slice(0,7);for(let s=a;s<=b;s=addD(s,1)){const j=BD.J[s];L.push(plus?toD(s).getDate()+'/'+(+s.slice(5,7)):toD(s).getDate());const v=j?f(j):null;Vv.push(v==null?null:Math.round(v*100)/100)}return {L,V:Vv}}
   const L=[],Vv=[];const an=+a.slice(0,4);
   for(let m=1;m<=12;m++){const [x,y]=bBornes(an,m);let s0=0,n=0;for(let s=x;s<=y;s=addD(s,1)){const j=BD.J[s];const v=j?f(j):null;if(v!=null){s0+=v;n++}}L.push(MOISA[m-1]);Vv.push(n?Math.round((moy?s0/n:s0)*100)/100:null)}
   return {L,V:Vv}}
@@ -2099,10 +2110,12 @@ let bChartP=null;
 function chargerChart(){if(window.Chart)return Promise.resolve();if(bChartP)return bChartP;
   bChartP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';s.onload=ok;s.onerror=()=>{bChartP=null;ko()};document.head.appendChild(s)});return bChartP}
 const BCOL=['#257de0','#f47230','#00b894'];
-async function bGraphs(){
+async function bGraphs(gen){
   try{await chargerChart()}catch(e){document.querySelectorAll('.bcv').forEach(x=>x.innerHTML='<p class="note">Graphiques indisponibles (pas d’accès à Internet ?).</p>');return}
-  if(V.view!=='bord'||V.bOng!=='graph')return;
-  const mo=V.bMois,[a,b]=bBornes(V.bAn,mo),base={responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+  if(V.view!=='bord'||V.bOng!=='graph'||gen!==BD.gen)return;
+  document.querySelectorAll('#bdW canvas').forEach(c=>{const x=Chart.getChart(c);if(x)x.destroy()});
+  let mo=V.bMois,[a,b]=mo===-1?[bChoix().a,bChoix().b]:bBornes(V.bAn,mo);if(mo===-1&&(toD(b)-toD(a))/864e5>92){mo=0;[a,b]=bBornes(+b.slice(0,4),0)}
+  const base={responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
     plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+nf(c.parsed.y,2)+' '+(c.dataset.u||'')}}},
     scales:{x:{grid:{display:false},ticks:{color:'#666',maxRotation:0,autoSkipPadding:6}},y:{beginAtZero:true,grid:{color:'#eee'},ticks:{color:'#666',callback:v=>nf(v)}}}};
   document.querySelectorAll('canvas[data-gc]').forEach(cv=>{const k=cv.dataset.gc,d=bSerie(k,a,b,!mo),ligne=k==='temp';
@@ -2116,6 +2129,7 @@ async function bGraphs(){
 $('bdOng').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){V.bOng=b.dataset.o;renderBord()}});
 $('bdAn').onchange=()=>{V.bAn=+$('bdAn').value;renderBord()};
 $('bdMois').onchange=()=>{V.bMois=+$('bdMois').value;renderBord()};
+$('bdDu').onchange=()=>{V.bDu=$('bdDu').value;renderBord()};$('bdAu').onchange=()=>{V.bAu=$('bdAu').value;renderBord()};
 $('bdRel').onclick=async()=>{$('bdRel').disabled=true;await bCharger(true);$('bdRel').disabled=false;renderBord();toast('Relevés relus')};
 $('bdW').addEventListener('change',e=>{const c=e.target.closest('[data-bg]');if(c){const k=c.dataset.bg;V.bGs=c.checked?[...V.bGs,k].filter((x,i,a)=>a.indexOf(x)===i):V.bGs.filter(x=>x!==k);renderBord();return}
   if(e.target.id==='bdCmp'){V.bCmp=e.target.value;renderBord()}});
