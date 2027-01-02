@@ -1,1 +1,1 @@
-{"version":"2027-01-02.64","fichiers":["index.html","api.php"],"notes":"Correctif téléphone : titres « Travaux à placer » et « Blocs » lisibles dans la colonne Blocs."}
+{"version":"2027-01-02.65","fichiers":["index.html","api.php"],"notes":"Mon espace : alerte bien visible quand le planning de l agent change (6 prochaines semaines), avec le détail avant / maintenant et un bouton J ai vu."}

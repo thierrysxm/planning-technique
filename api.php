@@ -157,7 +157,7 @@ switch ($action) {
 
 if (!$role) sortie(['erreur' => 'non connecté'], 401);
 
-$collections = ['config', 'taches', 'absences', 'prog', 'days', 'type', 'demandes', 'travaux', 'signalements'];
+$collections = ['config', 'taches', 'absences', 'prog', 'days', 'type', 'demandes', 'travaux', 'signalements', 'vus'];
 
 switch ($action) {
     case 'tout':
@@ -179,6 +179,8 @@ switch ($action) {
             // un agent ne voit que ses propres demandes de congés
             if ($r['coll'] === 'demandes' && $role === 'agent' && (($d['agent'] ?? '') !== $moi)) continue;
             // un MNS ne reçoit que les signalements
+            // « vus » : ce que chaque agent a déjà vu de son planning ; un agent ne reçoit que le sien
+            if ($r['coll'] === 'vus' && ($role !== 'agent' || $r['id'] !== 'v_' . md5((string)$moi))) continue;
             if ($role === 'mns' && $r['coll'] === 'config') { $res[] = ['c' => 'config', 'id' => $r['id'], 'd' => ['mns' => $d['mns'] ?? []]]; continue; }
             if ($role === 'mns' && $r['coll'] !== 'signalements') continue;
             $res[] = ['c' => $r['coll'], 'id' => $r['id'], 'd' => $d];
@@ -203,6 +205,18 @@ switch ($action) {
         $pdo->prepare('INSERT INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')->execute(['demandes', $id, json_encode($doc, JSON_UNESCAPED_UNICODE)]);
         $mail = prevenir($cfg, $doc);
         sortie(['ok' => true, 'id' => $id, 'mail' => $mail]);
+
+    case 'vu':
+        // l'agent confirme avoir vu son planning (on garde l'empreinte de ses 6 prochaines semaines)
+        if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
+        if ($role !== 'agent' || !$moi) sortie(['erreur' => 'non autorisé'], 403);
+        $sig = $corps['sig'] ?? null;
+        if (!is_array($sig) || count($sig) > 120) sortie(['erreur' => 'données'], 400);
+        $propre = [];
+        foreach ($sig as $k => $v) { if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$k)) $propre[$k] = mb_substr((string)$v, 0, 120); }
+        $doc = ['agent' => (string)$moi, 'sig' => $propre, 'le' => date('Y-m-d H:i')];
+        $pdo->prepare('REPLACE INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')->execute(['vus', 'v_' . md5((string)$moi), json_encode($doc, JSON_UNESCAPED_UNICODE)]);
+        sortie(['ok' => true]);
 
     case 'signal':
         // signalement d'un problème technique (MNS, techniciens ou responsable)

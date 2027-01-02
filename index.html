@@ -298,7 +298,13 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
-#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
+#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.moial{background:#fff3e0;border:3px solid #f57c00;border-radius:12px;padding:12px 14px;margin:0 0 14px;animation:alpul 1.6s ease-in-out 3}
+.moial[hidden]{display:none}.moial .alh{font-size:19px;font-weight:800;color:#b34700}.moial .alh span{font-weight:600;font-size:15px}
+.moial ul{margin:8px 0 10px;padding-left:20px}.moial li{margin:3px 0}.moial s{color:var(--mute)}.moial button{min-height:44px;font-size:16px}
+@keyframes alpul{50%{box-shadow:0 0 0 6px rgba(245,124,0,.25)}}
+#cal .cd.chg,#calProch .pj.chg{outline:3px solid #f57c00;outline-offset:-3px}#calProch .pj.chg .pjd::after{content:' ⚠';color:#b34700}#cal .cd.chg::after{content:'⚠';position:absolute;top:2px;right:4px;font-size:13px}#cal .cd{position:relative}
+#nav a[href="#moi"].ag{font-weight:700}
+.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
 body.apercu #moiF,body.apercu #moiFT,body.apercu #calPer,body.apercu #moiDem .mz{display:none!important}
 #moiVoir{font:inherit;font-weight:700;min-height:40px}
 body.vuemns .siga{display:none!important}body.vuemns #v-signal::before{content:'👁 Aperçu : voici ce que voient les MNS.';display:block;background:#eef5fb;border-radius:8px;padding:8px 10px;margin-bottom:8px}
@@ -374,7 +380,7 @@ body[data-role=mns] #nav a:not([href="#signal"]){display:none}
 #moiDem td[data-l]:not(:first-child)::before{content:attr(data-l) " : ";color:var(--mute);font-size:13px}
 #moiDem td:empty{display:none}
 #moiDem td:nth-child(2),#moiDem td:nth-child(3),#moiDem td:nth-child(4){display:inline-block;margin-right:14px}
-#v-moi:not([hidden]){display:flex;flex-direction:column}#v-moi>*{min-width:0}#calProch{order:-1}
+#v-moi:not([hidden]){display:flex;flex-direction:column}#v-moi>*{min-width:0}#calProch{order:-1}#moiAlerte{order:-2}
 #moiH .hr th:nth-child(3),#moiH .hr td:nth-child(3),#moiH .hr th:nth-child(4),#moiH .hr td:nth-child(4),#moiH .hr th:nth-child(7),#moiH .hr td:nth-child(7),#moiH .hr th:nth-child(8),#moiH .hr td:nth-child(8){display:none}
 #moiH .hr{font-size:14px}
 }
@@ -399,6 +405,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 </section>
 <section id="v-moi" hidden>
 <h2>Mon espace – <span id="moiNom"></span></h2>
+<div id="moiAlerte" class="moial" hidden></div>
 <p class="note apnote">Aperçu : tu vois l’espace exactement comme l’agent, sans pouvoir faire de demande à sa place (les demandes se valident dans Équipe › Demandes).</p>
 <h3>Mon calendrier</h3>
 <div class="bar"><button id="calP" aria-label="Mois précédent">◀</button><strong id="calT"></strong><button id="calN" aria-label="Mois suivant">▶</button><span class="sp"></span><span id="calTot" class="pill"></span><button id="calPdf">Imprimer (PDF)</button><button id="calPer" class="ag main">📅 Congé sur plusieurs jours</button></div>
@@ -846,7 +853,7 @@ const QUI=['Tech','Entretien','Indifférent'];
 const JL=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 let db=null;
-const S={config:clone(DEF_CONFIG),taches:[],absences:[],prog:[],days:{},type:{},demandes:[],travaux:[],signalements:[]};
+const S={config:clone(DEF_CONFIG),taches:[],absences:[],prog:[],days:{},type:{},demandes:[],travaux:[],signalements:[],vus:[]};
 const V={aimant:true,view:'jour',date:null,liste:false,ppm:1.1,w0:null,tj:0,tsem:0,h0:null};
 let memoP={},memoA={};const undo=[];
 const inval=()=>{memoP={};memoA={}};
@@ -1128,7 +1135,7 @@ function renderCal(nom){
     if(wd(s)===0){const lg=(lignesDe(nom,s,s)[0]||{}).l||'';h+='<div class="cw'+(lg==='L1'?' cw1':'')+'" title="'+(LNOM[lg]||'')+'">S'+String(numSem(s)).padStart(2,'0')+(lg?'<small>'+esc(lg)+'</small>':'')+'</div>'}
     const dem=(S.demandes||[]).find(d=>d.agent===nom&&d.statut==='attente'&&d.du<=s&&d.au>=s);
     const clic=dans&&s>=debutDecompte()&&typeof api==='function';
-    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(V.plage&&V.plage.du===s?' pdeb':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳<span> demande en attente</span></em>':'')+'</div>';
+    h+='<div class="cd '+c+(dans?'':' hors')+(s===auj?' auj':'')+(V.plage&&V.plage.du===s?' pdeb':'')+(V.chg&&V.chg.has(s)?' chg':'')+(clic?' clic':'')+'"'+(clic?' data-d="'+s+'" role="button" tabindex="0"':'')+'><b>'+toD(s).getDate()+'</b>'+(dans?t:'')+(dans&&dem?'<em>⏳<span> demande en attente</span></em>':'')+'</div>';
     if(wd(s)===6&&addD(s,1).slice(0,7)>V.cM)break}
   $('cal').innerHTML=h;$('calTot').textContent='Total du mois : '+dur(tot);
   // liste des 7 prochains jours (affichée sur téléphone)
@@ -1138,7 +1145,7 @@ function renderCal(nom){
     else if(a.seg){c=a.seg[0]<720?'m':'a';t='<b>'+horTxt(a.segs||[a.seg])+'</b> <small>'+dur(travail(a.segs||[a.seg]))+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+'</small>'}
     const dem=(S.demandes||[]).find(x=>x.agent===nom&&x.statut==='attente'&&x.du<=s&&x.au>=s);
     const lib=s===auj?'Aujourd’hui':s===addD(auj,1)?'Demain':JOURS[wd(s)]+' '+toD(s).getDate()+' '+MOIS[+s.slice(5,7)-1].slice(0,4)+'.';
-    q+='<div class="pj '+c+'" data-d="'+s+'" role="button" tabindex="0"><span class="pjd">'+lib+'<small>'+(a?LNOM[a.base]:'')+'</small></span><span class="pjh">'+t+(dem?' <em>⏳ en attente</em>':'')+'</span></div>'}
+    q+='<div class="pj '+c+(V.chg&&V.chg.has(s)?' chg':'')+'" data-d="'+s+'" role="button" tabindex="0"><span class="pjd">'+lib+'<small>'+(a?LNOM[a.base]:'')+'</small></span><span class="pjh">'+t+(dem?' <em>⏳ en attente</em>':'')+'</span></div>'}
   $('calProch').innerHTML=q}
 /* ligne de l'agent semaine par semaine sur une période (la rotation est connue d'avance) */
 function lignesDe(nom,du,au){const a=S.config.agents.find(x=>x.nom===nom);if(!a||!du)return [];au=au&&au>=du?au:du;const r=[];
@@ -1148,6 +1155,25 @@ function lignesTxt(nom,du,au,court){const L=lignesDe(nom,du,au);if(!L.length)ret
   const l1=L.some(x=>x.l==='L1');return t+(l1?' <span class="l1w">⚠ ligne 1 : week-end travaillé</span>':'')}
 const hhCal=g=>g.map(x=>'<span class="hh"><span>'+fmt(x[0])+'</span><i>–</i><span>'+fmt(x[1])+'</span></span>').join('');
 
+/* ---------- alerte « ton planning a changé » (6 prochaines semaines) ---------- */
+function empreinte(nom){const r={},auj=iso(new Date());
+  for(let i=0;i<42;i++){const s=addD(auj,i),a=plan(s).agents.find(x=>x.nom===nom);
+    r[s]=!a?'':a.ferie?'Férié':a.absent?'Absent ('+(a.motif||'congé')+')':a.segs?horTxt(a.segs)+(a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+(a.perso?' · horaire modifié':''):'Repos'}
+  return r}
+let vuEnvoi=false,DONNEES_OK=false;
+function changementsAgent(nom){
+  if(document.body.dataset.role!=='agent'||!S.moi||nom!==S.moi||!DONNEES_OK||!S.config.agents.some(a=>a.nom===nom))return null;
+  const cur=empreinte(nom),v=(S.vus||[])[0],auj=iso(new Date());
+  if(!v||!v.sig){if(!vuEnvoi&&typeof api==='function'){vuEnvoi=true;api('vu',{sig:cur}).then(()=>{S.vus=[{sig:cur}]}).catch(()=>{}).finally(()=>vuEnvoi=false)}return {cur,L:[]}}
+  const L=Object.keys(v.sig).filter(s=>s>=auj&&s in cur&&v.sig[s]&&cur[s]&&v.sig[s]!==cur[s]).sort().map(s=>({s,avant:v.sig[s]||'—',apres:cur[s]||'—'}));
+  return {cur,L}}
+function alerteAgent(nom){const C=changementsAgent(nom),el=$('moiAlerte');V.chg=new Set(C?C.L.map(x=>x.s):[]);
+  const lien=document.querySelector('#nav a[href="#moi"].ag');if(lien)lien.textContent='Mon espace'+(C&&C.L.length?' ⚠':'');
+  if(!C||!C.L.length){el.hidden=true;return}
+  el.innerHTML='<div class="alh">⚠ Ton planning a changé <span>('+C.L.length+' jour'+(C.L.length>1?'s':'')+')</span></div><ul>'+C.L.map(x=>'<li><b>'+JOURS[wd(x.s)]+' '+dfr(x.s)+'</b> : <s>'+esc(x.avant)+'</s> → <b>'+esc(x.apres)+'</b></li>').join('')+'</ul><button class="main" id="moiVu">✓ J’ai vu</button>';
+  el.hidden=false;
+  $('moiVu').onclick=async()=>{const b=$('moiVu');b.disabled=true;try{await api('vu',{sig:C.cur});S.vus=[{sig:C.cur}];toast('Merci, c’est noté');render()}catch(x){toast('Enregistrement impossible ('+(x.code||'erreur')+')');b.disabled=false}}}
+
 /* agent affiché dans « Mon espace » : l'agent connecté, ou celui choisi par le responsable */
 function moiNom(){if(S.moi)return S.moi;const L=S.config.agents.filter(a=>a.nom).map(a=>a.nom);if(!L.includes(V.voir))V.voir=L[0]||'';return V.voir}
 function renderMoi(){
@@ -1155,6 +1181,7 @@ function renderMoi(){
   if(ap){$('moiNom').innerHTML='<select id="moiVoir" aria-label="Agent affiché">'+S.config.agents.filter(a=>a.nom).map(a=>'<option'+(a.nom===nom?' selected':'')+'>'+esc(a.nom)+'</option>').join('')+'</select> <small class="note">aperçu de ce que voit l’agent</small>'}
   else $('moiNom').textContent=nom;
   const L=(S.demandes||[]).filter(d=>d.agent===nom).sort((a,b)=>a.du<b.du?1:-1);
+  alerteAgent(nom);
   renderCal(nom);
   $('moiDem').innerHTML='<tr><th>Demande</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>'<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td>'+(d.type==='horaire'?'Horaire '+esc(d.debut)+'–'+esc(d.fin):'Congé')+'<br><small class="lg">'+lignesTxt(d.agent,d.du,d.au)+'</small></td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+({attente:'En attente',validee:'✓ Validée',refusee:'Refusée'}[d.statut]||'')+'</td><td>'+(d.statut==='attente'?'<button class="mz">Annuler la demande</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune demande pour l\'instant.</td></tr>');
   {const R=$('moiDem').rows,hs=[...R[0].cells].map(c=>c.textContent);[...R].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(hs[i])c.dataset.l=hs[i]}))}
@@ -1598,7 +1625,7 @@ function render(force){
   menuRubriques();if(V.view!=='moi')document.body.classList.remove('apercu');document.body.classList.toggle('vuemns',!!V.vueMns&&V.view==='signal');
   if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='heures')renderHeures();else if(V.view==='demandes')renderDemandes();else if(V.view==='moi')renderMoi();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
   else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else if(V.view==='bord')setTimeout(renderBord);else renderListes();
-  majBadge();if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();badgesRubriques();
+  majBadge();if(V.view!=='moi'&&document.body.dataset.role==='agent'&&S.moi){const C=changementsAgent(S.moi),l=document.querySelector('#nav a[href="#moi"].ag');if(l)l.textContent='Mon espace'+(C&&C.L.length?' ⚠':'')}if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();badgesRubriques();
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function vueAutorisee(v){const r=document.body.dataset.role;
   if(r==='mns')return 'signal';
@@ -1976,9 +2003,9 @@ async function connecter(){
   if(!d){S.taches=clone(TACHES_LOCALES);inval();render(true);etat('Mode consultation : connecte-toi à Claude pour enregistrer les modifications.');return}
   abonner(d)}
 function abonner(d){
-  db=d;const recus=new Set(),N=9;
+  db=d;const recus=new Set(),N=10;
   const tm0=setTimeout(()=>{if(recus.size<N)etat('Les données ne sont pas encore joignables, l\'affichage peut être incomplet.')},10000);
-  const ok=(k,m)=>{if(!m.fromCache)recus.add(k);if(recus.size>=N){clearTimeout(tm0);etat('')}};
+  const ok=(k,m)=>{if(!m.fromCache)recus.add(k);if(recus.size>=N){clearTimeout(tm0);etat('');if(!DONNEES_OK){DONNEES_OK=true;setTimeout(render)}}};
   const err=e=>{clearTimeout(tm0);etat('Connexion aux données perdue ('+(e&&e.code||'erreur')+'). Recharge la page.')};
   const maj=()=>{inval();render();syncSignalements()};
   db.doc('config/main').onSnapshot(s=>{if(s.exists)S.config={...clone(DEF_CONFIG),...clone(s.data())};ok('c',s.metadata);maj()},err);
@@ -1986,6 +2013,7 @@ function abonner(d){
   liste('taches','t',ds=>S.taches=ds.map(x=>({id:x.id,...clone(x.data())})).sort((a,b)=>(a.ord||0)-(b.ord||0)));
   liste('absences','a',ds=>S.absences=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('travaux','w',ds=>S.travaux=ds.map(x=>({id:x.id,...clone(x.data())})));
+  liste('vus','v',ds=>S.vus=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('signalements','g',ds=>S.signalements=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('demandes','m',ds=>S.demandes=ds.map(x=>({id:x.id,...clone(x.data())})));
   liste('prog','p',ds=>S.prog=ds.map(x=>({id:x.id,...clone(x.data())})));
