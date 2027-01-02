@@ -1,1 +1,1 @@
-{"version":"2027-01-01.49","fichiers":["index.html","api.php"],"notes":"Nouvel onglet Tableau de bord : relevés de conso (totaux, renouvellement, synthèse mensuelle, stocks, diatomée, budget, graphiques), sans Google Sheets."}
+{"version":"2027-01-02.50","fichiers":["index.html","api.php"],"notes":"Menu rangé en 5 rubriques (Planning, Travaux, Équipe, Tableau de bord, Réglages) avec pastilles pour les demandes et signalements en attente."}

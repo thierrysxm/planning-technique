@@ -52,6 +52,16 @@ header p{margin:4px 0 10px;color:#b9d6e4;font-size:14px}
 nav{display:flex;gap:4px;overflow-x:auto}
 nav a{flex:none;color:#d6e9f2;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:600;font-size:15px}
 nav a[aria-current]{background:var(--bg);color:var(--ink)}
+/* menu en rubriques */
+#navG{display:none;gap:4px;overflow-x:auto}
+body.grp #navG{display:flex}
+#navG button{flex:none;background:transparent;border:0;color:#d6e9f2;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:700;font-size:16px;min-height:0;cursor:pointer}
+#navG button[aria-selected=true]{background:#1d5a7a;color:#fff}
+#navG button .nb{display:inline-block;background:#f2a600;color:#1a1a1a;border-radius:999px;font-size:12px;padding:0 7px;margin-left:5px;font-weight:700}
+body.grp #nav{background:#1d5a7a;border-radius:0 8px 0 0;padding:4px 6px 0}
+body.grp #nav a.hg{display:none!important}body.grp #nav.seul{display:none}#navG .nb[hidden]{display:none}
+body.grp #nav a{font-size:14px;padding:8px 12px}
+
 main{max-width:1400px;margin:0 auto;padding:14px 12px 60px}
 #etat{font-size:14px;padding:8px 12px;border-radius:8px;background:var(--prog);margin-bottom:10px}
 #etat:empty{display:none}
@@ -69,8 +79,9 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <div id="hdrBtns"><button id="majBtn" hidden>Mise à jour</button><button id="quitter" hidden>Se déconnecter</button></div>
 <h1>Planning du service technique</h1>
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
+<div id="navG" role="tablist" aria-label="Rubriques"></div>
 <nav id="nav">
-<a href="#moi" class="ag">Mon espace</a><a href="#signal">Signalements</a><a href="#jour">Jour</a><a href="#hebdo">Semaine</a><a href="#travaux" class="noag">Travaux</a><a href="#type" class="noag">Semaine type</a><a href="#semaine" class="noag">Horaires</a><a href="#bord" class="noag">Tableau de bord</a><a href="#heures" class="noag">Heures</a><a href="#demandes" class="adm">Demandes</a><a href="#taches" class="noag">Tâches</a><a href="#absences" class="noag">Congés</a><a href="#programme" class="noag">Programmé</a><a href="#reglages" class="noag">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan">Semaine</a><a href="#semaine" class="noag" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag" data-g="trav">Travaux</a><a href="#programme" class="noag" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#bord" class="noag" data-g="bord">Tableau de bord</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
 </nav>
 </header>
 <main>
@@ -1468,6 +1479,23 @@ function ouvrirSemAgent(l0,nom){let tot=0;
 document.addEventListener('click',e=>{const b=e.target.closest('.semh [data-sw]');if(b)ouvrirSemAgent(b.dataset.sw,b.dataset.nom)});
 $('swX').onclick=()=>$('swDlg').close();
 $('swVoir').onclick=()=>{const l0=$('swDlg').dataset.l0;$('swDlg').close();V.h0=l0;V.date=l0;location.hash='hebdo';render()};
+
+/* menu en rubriques : une ligne de rubriques, puis les onglets de la rubrique ouverte */
+const RUBR=[['plan','📅 Planning'],['trav','🔧 Travaux'],['equipe','👥 Équipe'],['bord','📊 Tableau de bord'],['regl','⚙️ Réglages']];
+const dernierDe={};
+function menuRubriques(){const r=document.body.dataset.role,grp=r!=='agent'&&r!=='mns';document.body.classList.toggle('grp',grp);if(!grp)return;
+  const cur=document.querySelector('#nav a[href="#'+V.view+'"]'),g=cur&&cur.dataset.g||'plan';dernierDe[g]=V.view;
+  if(!$('navG').children.length)$('navG').innerHTML=RUBR.map(([k,l])=>'<button type="button" role="tab" data-rub="'+k+'">'+l+'<span class="nb" hidden></span></button>').join('');
+  $('navG').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.rub===g));
+  const L=[...document.querySelectorAll('#nav a')];L.forEach(a=>a.classList.toggle('hg',a.dataset.g!==g));
+  $('nav').classList.toggle('seul',L.filter(a=>a.dataset.g===g&&lienPermis(a)).length<2)}
+function lienPermis(a){const h=a.classList.contains('hg');if(h)a.classList.remove('hg');const ok=getComputedStyle(a).display!=='none';if(h)a.classList.add('hg');return ok}
+function badgesRubriques(){if(!document.body.classList.contains('grp'))return;
+  $('navG').querySelectorAll('button').forEach(b=>{let n=0;document.querySelectorAll('#nav a[data-g="'+b.dataset.rub+'"]').forEach(a=>{const m=a.textContent.match(/\((\d+)\)/);if(m&&lienPermis(a))n+=+m[1]});
+    const s=b.querySelector('.nb');s.hidden=!n;s.textContent=n})}
+document.addEventListener('click',e=>{const b=e.target.closest('#navG [data-rub]');if(!b)return;const g=b.dataset.rub;
+  const L=[...document.querySelectorAll('#nav a[data-g="'+g+'"]')].filter(lienPermis);
+  const v=dernierDe[g]&&L.some(a=>a.getAttribute('href')==='#'+dernierDe[g])?dernierDe[g]:(L[0]&&L[0].getAttribute('href').slice(1));if(v)location.hash=v});
 const VUES=['bord','signal','moi','jour','hebdo','travaux','heures','demandes','type','semaine','taches','absences','programme','reglages'];
 function render(force){
   document.documentElement.style.setProperty('--ppm',V.ppm+'px');
@@ -1475,9 +1503,10 @@ function render(force){
   VUES.forEach(v=>$('v-'+v).hidden=v!==V.view);
   $('jw').hidden=!['jour','type','hebdo'].includes(V.view);
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+V.view));
+  menuRubriques();
   if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='heures')renderHeures();else if(V.view==='demandes')renderDemandes();else if(V.view==='moi')renderMoi();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
   else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else if(V.view==='bord')renderBord();else renderListes();
-  majBadge();if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();
+  majBadge();if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();badgesRubriques();
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function vueAutorisee(v){const r=document.body.dataset.role;
   if(r==='mns')return 'signal';
