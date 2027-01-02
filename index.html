@@ -298,7 +298,7 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
-#cal .cd .hh{display:block}body:not(.ro) td[data-hl],body[data-role=direction] td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover,body[data-role=direction] td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.moial{background:#fff3e0;border:3px solid #f57c00;border-radius:12px;padding:12px 14px;margin:0 0 14px;animation:alpul 1.6s ease-in-out 3}
+#cal .cd .hh{display:block}body:not(.ro) td[data-hl],body[data-role=direction] #lignesT td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover,body[data-role=direction] #lignesT td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.moial{background:#fff3e0;border:3px solid #f57c00;border-radius:12px;padding:12px 14px;margin:0 0 14px;animation:alpul 1.6s ease-in-out 3}
 .moial[hidden]{display:none}.moial .alh{font-size:19px;font-weight:800;color:#b34700}.moial .alh span{font-weight:600;font-size:15px}
 .moial ul{margin:8px 0 10px;padding-left:20px}.moial li{margin:3px 0}.moial s{color:var(--mute)}.moial button{min-height:44px;font-size:16px}
 @keyframes alpul{50%{box-shadow:0 0 0 6px rgba(245,124,0,.25)}}
@@ -562,14 +562,15 @@ dialog .bar{margin-top:14px}
 <p class="note" style="margin:6px 0 0">La demande est envoyée au responsable, qui la valide ou la refuse.</p>
 </dialog>
 <dialog id="hzDlg">
-<h3 style="margin:0 0 2px">Horaire type — <span id="hzTitre"></span></h3>
-<p class="note" style="margin:0 0 10px">Enregistré pour <b>toutes les semaines</b> (c’est l’horaire de la ligne, repris dans Réglages). Pour un seul jour et un seul agent : Congés › Changement d’horaire.</p>
+<h3 style="margin:0 0 2px"><span id="hzQuoi">Horaire type</span> — <span id="hzTitre"></span></h3>
+<p class="note" style="margin:0 0 10px" id="hzNoteT">Enregistré pour <b>toutes les semaines</b> (c’est l’horaire de la ligne, repris dans Réglages). Pour un seul jour : clique plutôt dans le tableau de la semaine concernée, en dessous.</p>
+<p class="note" style="margin:0 0 10px" id="hzNoteJ" hidden>Ne change <b>que ce jour-là</b>, pour <b id="hzAg"></b>. Le planning type n’est pas touché. La modification apparaît aussi dans Congés (ligne « Horaire modifié »).</p>
 <label style="display:block;margin:6px 0"><input type="checkbox" id="hzRepos"> Repos ce jour-là</label>
 <div id="hzH"><div class="bar"><label>de <input type="time" id="hzD1" step="300"></label><label>à <input type="time" id="hzF1" step="300"></label></div>
 <label style="display:block;margin:6px 0"><input type="checkbox" id="hzCoupe"> Journée coupée (second créneau)</label>
 <div class="bar" id="hzS2"><label>puis de <input type="time" id="hzD2" step="300"></label><label>à <input type="time" id="hzF2" step="300"></label></div></div>
 <p id="hzT" style="font-weight:700;margin:8px 0"></p>
-<div class="bar"><button class="main" id="hzOk">Enregistrer l’horaire type</button><button id="hzX">Annuler</button></div>
+<div class="bar"><button class="main" id="hzOk">Enregistrer l’horaire type</button><button id="hzNorm" hidden>Remettre l’horaire normal</button><button id="hzX">Annuler</button></div>
 </dialog>
 <dialog id="swDlg">
 <h3 id="swTitre" style="margin:0 0 4px"></h3>
@@ -713,7 +714,9 @@ function planJour(S,s){
   const ag=cfg.agents.filter(a=>a.nom).map(a=>{
     const base=ligneBase(cfg,a,s),x=absDe(S,a.nom,s);
     const r={nom:a.nom,base,ligne:base,absent:false,motif:'',remplace:'',seg:poste(cfg,base,s),segs:postes(cfg,base,s),perso:false,note:'',repos:false,poids:a.poids==null?100:+a.poids,excl:a.excl||''};
-    if(x){ if(x.type==='Horaire'){const t=txtHoraire(x);r.seg=seg(t);r.segs=segsOf(t);r.perso=true;r.motif=x.motif||'Horaire modifié'}
+    if(x){ if(x.type==='Horaire'){const t=txtHoraire(x);r.seg=seg(t);r.segs=segsOf(t);r.perso=true;r.motif=x.motif||'Horaire modifié';
+             // horaire changé sur un jour de remplacement : il reste sur la ligne qu'il remplace
+             if(x.rempl){r.ligne=x.rempl;r.remplace=x.rempl;r.perso=false;r.note='horaire modifié'}}
            else if(x.type==='Repos'){r.seg=null;r.segs=null;r.repos=true;r.note=x.motif||'repos';r.motif=x.motif||'Repos'}
            else {r.absent=true;r.motif=x.motif||'Absent';r.seg=null;r.segs=null} }
     if(fc){r.seg=null;r.segs=null;r.ferie=fc;r.motif=fm?'Fermé':'Férié';r.perso=false;r.absent=false;r.note='';return r}
@@ -1497,7 +1500,7 @@ function renderSemaine(){
       const tit=p0.agents.find(a=>a.base===l);let tot=0;
       h+='<tr><td class="name"><span style="font-size:18px">'+esc(tit?tit.nom:'—')+'</span><br><small style="color:var(--mute);font-weight:400">'+(l==='E'?'Entretien':LNOM[l])+'</small></td>'+jours.map(s=>{const c=celluleLigne(l,s);tot+=hCompte(S.config,s,c.T||0);
         const main=c.seg&&c.seg.length===1?fmt(c.seg[0][0])+'<br>'+fmt(c.seg[0][1]):esc(c.t[0]).replace(/ \/ /g,'<br>');
-        return '<td class="'+c.k+'" data-hl="'+l+'" data-hj="'+wd(s)+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(hCompte(S.config,s,c.T)>c.T?' → '+dur(hCompte(S.config,s,c.T)):'')+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
+        return '<td class="'+c.k+'" data-hl="'+l+'" data-hj="'+wd(s)+'" data-hs="'+s+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(hCompte(S.config,s,c.T)>c.T?' → '+dur(hCompte(S.config,s,c.T)):'')+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
     h+='</table></div>'}
   $('semaines').innerHTML=h;recap4sem()}
 function moyennesCycle(l0){const R={};const W=[0,1,2,3].map(w=>addD(l0,w*7));
@@ -1523,7 +1526,24 @@ function ouvrirHoraire(l,j){if(document.body.classList.contains('ro')&&document.
   $('hzTitre').textContent=nomLigne(l)+' · '+JLONG[j];
   $('hzRepos').checked=!g.length;$('hzD1').value=v(g[0]&&g[0][0]);$('hzF1').value=v(g[0]&&g[0][1]);
   $('hzCoupe').checked=g.length>1;$('hzD2').value=v(g[1]&&g[1][0]);$('hzF2').value=v(g[1]&&g[1][1]);
-  $('hzDlg').dataset.l=l;$('hzDlg').dataset.j=j;majHz();$('hzDlg').showModal()}
+  $('hzDlg').dataset.l=l;$('hzDlg').dataset.j=j;$('hzDlg').dataset.s='';modeHz(false);majHz();$('hzDlg').showModal()}
+function modeHz(jour){$('hzQuoi').textContent=jour?'Horaire de ce jour':'Horaire type';$('hzNoteT').hidden=jour;$('hzNoteJ').hidden=!jour;
+  $('hzOk').textContent=jour?'Enregistrer pour ce jour':'Enregistrer l’horaire type'}
+/* case d'une semaine datée : ne change que ce jour-là, pour l'agent qui tient la ligne (saisie « Horaire » dans Congés) */
+function agentCase(l,s){const p=plan(s),tit=p.agents.find(a=>a.base===l);if(!tit)return null;
+  if(tit.absent){const rp=p.agents.find(a=>a.remplace===l);return rp?{a:rp,rempl:l}:null}
+  return {a:tit,rempl:tit.remplace||''}}
+function saisieJour(nom,s){return (S.absences||[]).find(x=>x.agent===nom&&x.du===s&&(x.au||x.du)===s&&(x.type==='Horaire'||x.type==='Repos'))}
+function ouvrirHoraireJour(l,s){if(document.body.classList.contains('ro'))return;
+  if(jourChome(S,s)){toast('Jour non travaillé ('+jourChome(S,s)+')');return}
+  const C=agentCase(l,s);if(!C){toast('Ligne non couverte ce jour-là : ajoute un remplaçant dans Congés');return}
+  const g=C.a.segs||[],v=x=>x==null?'':tm(x);
+  $('hzTitre').textContent=nomLigne(C.rempl||l)+' · '+JLONG[wd(s)]+' '+dfr(s);$('hzAg').textContent=C.a.nom;
+  $('hzRepos').checked=!g.length;$('hzD1').value=v(g[0]&&g[0][0]);$('hzF1').value=v(g[0]&&g[0][1]);
+  $('hzCoupe').checked=g.length>1;$('hzD2').value=v(g[1]&&g[1][0]);$('hzF2').value=v(g[1]&&g[1][1]);
+  const D=$('hzDlg');D.dataset.l=l;D.dataset.s=s;D.dataset.ag=C.a.nom;D.dataset.rempl=C.rempl;
+  $('hzNorm').hidden=!saisieJour(C.a.nom,s);modeHz(true);majHz();D.showModal()}
+$('hzNorm').onclick=()=>{const D=$('hzDlg'),x=saisieJour(D.dataset.ag,D.dataset.s);if(x)supprimer('absences',x.id);D.close();toast('Horaire normal remis pour '+D.dataset.ag+' le '+dfr(D.dataset.s))};
 function majHz(){const r=$('hzRepos').checked;$('hzH').hidden=r;$('hzS2').hidden=r||!$('hzCoupe').checked;
   const d1=hm($('hzD1').value),f1=hm($('hzF1').value),d2=hm($('hzD2').value),f2=hm($('hzF2').value);
   let T=0;if(!r&&d1!=null&&f1>d1)T+=f1-d1;if(!r&&$('hzCoupe').checked&&d2!=null&&f2>d2)T+=f2-d2;$('hzT').textContent=r?'Repos':'Durée : '+dur(T)}
@@ -1533,10 +1553,14 @@ $('hzOk').onclick=()=>{const l=$('hzDlg').dataset.l,j=+$('hzDlg').dataset.j;let 
   if(!$('hzRepos').checked){const d1=hm($('hzD1').value),f1=hm($('hzF1').value);if(d1==null||f1==null||f1<=d1){toast('Indique une heure de début et de fin');return}
     txt=tm(d1)+'-'+tm(f1);
     if($('hzCoupe').checked){const d2=hm($('hzD2').value),f2=hm($('hzF2').value);if(d2==null||f2==null||f2<=d2||d2<f1){toast('Second créneau incorrect (il doit commencer après la fin du premier)');return}txt+=' '+tm(d2)+'-'+tm(f2)}}
+  const D=$('hzDlg');if(D.dataset.s){const s=D.dataset.s,nom=D.dataset.ag,o={agent:nom,type:txt?'Horaire':'Repos',du:s,au:s,motif:txt?'Horaire modifié':'Repos'};
+    if(txt){const sg=segsOf(txt);o.debut=tm(sg[0][0]);o.fin=tm(sg[0][1]);if(sg[1]){o.debut2=tm(sg[1][0]);o.fin2=tm(sg[1][1])}if(D.dataset.rempl)o.rempl=D.dataset.rempl}
+    const x=saisieJour(nom,s);if(x){const i=S.absences.findIndex(y=>y.id===x.id);const n={...o};S.absences[i]={id:x.id,...n};inval();render(true);if(db)ecrire(db.doc('absences/'+x.id).set(n))}else ajouter('absences',o);
+    D.close();toast(nom+' le '+dfr(s)+' → '+(txt?horTxt(segsOf(txt)):'repos')+' (ce jour seulement)');return}
   const H=clone(S.config.horaires||{});H[l]=(H[l]||['','','','','','','']).slice();while(H[l].length<7)H[l].push('');H[l][j]=txt;
   S.config={...S.config,horaires:H};inval();render(true);if(db)ecrire(db.doc('config/main').set(S.config));
   $('hzDlg').close();toast('Horaire type enregistré : '+nomLigne(l)+' le '+JLONG[j]+' → '+(txt?horTxt(segsOf(txt)):'repos')+' (toutes les semaines)')};
-document.addEventListener('click',e=>{const c=e.target.closest('td[data-hl]');if(!c||e.target.closest('a'))return;ouvrirHoraire(c.dataset.hl,+c.dataset.hj)});
+document.addEventListener('click',e=>{const c=e.target.closest('td[data-hl]');if(!c||e.target.closest('a'))return;if(c.dataset.hs)ouvrirHoraireJour(c.dataset.hl,c.dataset.hs);else ouvrirHoraire(c.dataset.hl,+c.dataset.hj)});
 
 /* ---------- vue Tâches ---------- */
 function rowT(t){
