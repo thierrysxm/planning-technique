@@ -1526,7 +1526,7 @@ function render(force){
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+V.view));
   menuRubriques();
   if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='heures')renderHeures();else if(V.view==='demandes')renderDemandes();else if(V.view==='moi')renderMoi();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
-  else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else if(V.view==='bord')renderBord();else renderListes();
+  else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else if(V.view==='bord')setTimeout(renderBord);else renderListes();
   majBadge();if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();badgesRubriques();
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function vueAutorisee(v){const r=document.body.dataset.role;

@@ -1,1 +1,1 @@
-{"version":"2027-01-02.51","fichiers":["index.html","api.php"],"notes":"Blocs étirables : tirer le bord haut ou bas d un bloc change son heure de début ou de fin (par 5 min)."}
+{"version":"2027-01-02.52","fichiers":["index.html","api.php"],"notes":"Correctif : la page restait bloquée sur « Chargement… » quand elle s ouvrait directement sur le Tableau de bord."}
