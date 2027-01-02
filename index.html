@@ -81,7 +81,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <div id="navG" role="tablist" aria-label="Rubriques"></div>
 <nav id="nav">
-<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan">Semaine</a><a href="#semaine" class="noag" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag" data-g="trav">Travaux</a><a href="#programme" class="noag" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#bord" class="noag" data-g="bord">Tableau de bord</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan">Semaine</a><a href="#semaine" class="noag" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag" data-g="trav">Travaux</a><a href="#programme" class="noag" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#moi" class="noag" data-g="equipe">Espaces des agents</a><a href="#bord" class="noag" data-g="bord">Tableau de bord</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
 </nav>
 </header>
 <main>
@@ -256,7 +256,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <label class="gl"><span>Détail du problème <button id="gMic" class="mic" type="button">🎤 Dicter</button></span> <textarea id="gDet" rows="4" maxlength="2000" placeholder="Ce que vous avez constaté, quand, ce qui a déjà été essayé…"></textarea></label>
 <button class="main" id="gEnv">Envoyer le signalement</button>
 </div>
-<div class="bar" style="margin-top:14px"><h3 style="margin:0">Suivi des signalements</h3><span class="sp"></span><button id="gTous"></button></div>
+<div class="bar" style="margin-top:14px"><h3 style="margin:0">Suivi des signalements</h3><span class="sp"></span><button id="gVue" class="noag adm">👁 Voir comme un MNS</button><button id="gTous"></button></div>
 <div id="gListe"></div>
 </section>
 <section id="v-travaux" hidden>
@@ -294,6 +294,11 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
+#cal .cd .hh{display:block}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
+body.apercu #moiF,body.apercu #moiFT,body.apercu #calPer,body.apercu #moiDem .mz{display:none!important}
+#moiVoir{font:inherit;font-weight:700;min-height:40px}
+body.vuemns .siga{display:none!important}body.vuemns #v-signal::before{content:'👁 Aperçu : voici ce que voient les MNS.';display:block;background:#eef5fb;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+
 /* tableau de bord */
 .bdtop label{display:flex;align-items:center;gap:6px}.bdtop select{min-height:38px}
 #bdW h3{margin:18px 0 8px;font-size:16px}
@@ -390,12 +395,13 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 </section>
 <section id="v-moi" hidden>
 <h2>Mon espace – <span id="moiNom"></span></h2>
+<p class="note apnote">Aperçu : tu vois l’espace exactement comme l’agent, sans pouvoir faire de demande à sa place (les demandes se valident dans Équipe › Demandes).</p>
 <h3>Mon calendrier</h3>
 <div class="bar"><button id="calP" aria-label="Mois précédent">◀</button><strong id="calT"></strong><button id="calN" aria-label="Mois suivant">▶</button><span class="sp"></span><span id="calTot" class="pill"></span><button id="calPdf">Imprimer (PDF)</button><button id="calPer" class="ag main">📅 Congé sur plusieurs jours</button></div>
 <div id="calMode" class="calmode" hidden><span id="calModeT"></span><button id="calModeX">Annuler</button></div>
 <div id="cal"></div>
 <div id="calProch"></div>
-<h3>Faire une demande</h3>
+<h3 id="moiFT">Faire une demande</h3>
 <form id="moiF" class="bar"><select id="moiType" aria-label="Type de demande"><option value="conge">Congé</option><option value="horaire">Changement d'horaire</option></select><label>le / du <input type="date" id="moiDu" required></label><label id="moiAuL">au <input type="date" id="moiAu"></label><input type="time" id="moiDeb" aria-label="Arrivée" hidden><input type="time" id="moiFin" aria-label="Départ" hidden><span id="moiPrevu" class="note" hidden></span><span id="moiLig" class="note"></span><input type="text" id="moiMot" placeholder="Motif (congés annuels, RTT…)" maxlength="200"><button class="main" type="submit">Envoyer la demande</button></form>
 <div class="scroll"><table class="tt" id="moiDem"></table></div>
 <h3>Mes heures</h3>
@@ -1121,8 +1127,12 @@ function lignesTxt(nom,du,au,court){const L=lignesDe(nom,du,au);if(!L.length)ret
   const l1=L.some(x=>x.l==='L1');return t+(l1?' <span class="l1w">⚠ ligne 1 : week-end travaillé</span>':'')}
 const hhCal=g=>g.map(x=>'<span class="hh"><span>'+fmt(x[0])+'</span><i>–</i><span>'+fmt(x[1])+'</span></span>').join('');
 
+/* agent affiché dans « Mon espace » : l'agent connecté, ou celui choisi par le responsable */
+function moiNom(){if(S.moi)return S.moi;const L=S.config.agents.filter(a=>a.nom).map(a=>a.nom);if(!L.includes(V.voir))V.voir=L[0]||'';return V.voir}
 function renderMoi(){
-  const nom=S.moi||'';$('moiNom').textContent=nom;
+  const nom=moiNom(),ap=!S.moi;document.body.classList.toggle('apercu',ap);
+  if(ap){$('moiNom').innerHTML='<select id="moiVoir" aria-label="Agent affiché">'+S.config.agents.filter(a=>a.nom).map(a=>'<option'+(a.nom===nom?' selected':'')+'>'+esc(a.nom)+'</option>').join('')+'</select> <small class="note">aperçu de ce que voit l’agent</small>'}
+  else $('moiNom').textContent=nom;
   const L=(S.demandes||[]).filter(d=>d.agent===nom).sort((a,b)=>a.du<b.du?1:-1);
   renderCal(nom);
   $('moiDem').innerHTML='<tr><th>Demande</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th><th></th></tr>'+(L.length?L.map(d=>'<tr data-id="'+esc(d.id)+'" class="dm-'+esc(d.statut)+'"><td>'+(d.type==='horaire'?'Horaire '+esc(d.debut)+'–'+esc(d.fin):'Congé')+'<br><small class="lg">'+lignesTxt(d.agent,d.du,d.au)+'</small></td><td>'+dfr(d.du)+'</td><td>'+dfr(d.au)+'</td><td>'+nbJours(d.du,d.au)+'</td><td>'+esc(d.motif)+'</td><td>'+({attente:'En attente',validee:'✓ Validée',refusee:'Refusée'}[d.statut]||'')+'</td><td>'+(d.statut==='attente'?'<button class="mz">Annuler la demande</button>':'')+'</td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune demande pour l\'instant.</td></tr>');
@@ -1505,7 +1515,7 @@ $('swVoir').onclick=()=>{const l0=$('swDlg').dataset.l0;$('swDlg').close();V.h0=
 const RUBR=[['plan','📅 Planning'],['trav','🔧 Travaux'],['equipe','👥 Équipe'],['bord','📊 Tableau de bord'],['regl','⚙️ Réglages']];
 const dernierDe={};
 function menuRubriques(){const r=document.body.dataset.role,grp=r!=='agent'&&r!=='mns';document.body.classList.toggle('grp',grp);if(!grp)return;
-  const cur=document.querySelector('#nav a[href="#'+V.view+'"]'),g=cur&&cur.dataset.g||'plan';dernierDe[g]=V.view;
+  const cur=document.querySelector('#nav a[data-g][href="#'+V.view+'"]'),g=cur&&cur.dataset.g||'plan';dernierDe[g]=V.view;
   if(!$('navG').children.length)$('navG').innerHTML=RUBR.map(([k,l])=>'<button type="button" role="tab" data-rub="'+k+'">'+l+'<span class="nb" hidden></span></button>').join('');
   $('navG').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.rub===g));
   const L=[...document.querySelectorAll('#nav a')];L.forEach(a=>a.classList.toggle('hg',a.dataset.g!==g));
@@ -1524,7 +1534,7 @@ function render(force){
   VUES.forEach(v=>$('v-'+v).hidden=v!==V.view);
   $('jw').hidden=!['jour','type','hebdo'].includes(V.view);
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+V.view));
-  menuRubriques();
+  menuRubriques();if(V.view!=='moi')document.body.classList.remove('apercu');document.body.classList.toggle('vuemns',!!V.vueMns&&V.view==='signal');
   if(V.view==='jour')renderJour();else if(V.view==='hebdo')renderHebdo();else if(V.view==='travaux')renderTravaux();else if(V.view==='heures')renderHeures();else if(V.view==='demandes')renderDemandes();else if(V.view==='moi')renderMoi();else if(V.view==='type')renderType();else if(V.view==='semaine')renderSemaine();else if(V.view==='taches')renderTaches(force);
   else if(V.view==='reglages')renderReglages(force);else if(V.view==='signal')renderSignal();else if(V.view==='bord')setTimeout(renderBord);else renderListes();
   majBadge();if(V.view!=='signal'&&S.signalements)renderSignalBadge();syncSignalements();badgesRubriques();
@@ -1532,7 +1542,7 @@ function render(force){
 function vueAutorisee(v){const r=document.body.dataset.role;
   if(r==='mns')return 'signal';
   if(r==='agent')return ['moi','jour','hebdo','signal'].includes(v)?v:'moi';
-  if(v==='moi')return 'jour';if(v==='demandes'&&r!=='modif')return 'jour';return v}
+  if(v==='demandes'&&r!=='modif')return 'jour';return v}
 function route(){const h=location.hash.slice(1);if(VUES.includes(h))V.view=h;const ok=vueAutorisee(V.view);if(ok!==V.view){V.view=ok;history.replaceState(null,'','#'+ok)}render(true)}
 function aller(s){V.date=s;V.w0=null;V.h0=null;V.r0=null;if(V.view!=='jour'){V.view='jour';if(location.hash!=='#jour')location.hash='jour'}render()}
 
@@ -1561,7 +1571,8 @@ $('rUndo').onclick=()=>annuler('travaux');
 $('rCopie').onclick=()=>{const L=lignesTravaux(V.r0||lundi(V.date));const t='Travaux – '+$('rTitre').textContent+'\n'+L.map(r=>{const st=statut(r);return '- '+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+' '+(r.place?fmt(r.x.s)+' '+r.x.agent+' ':'')+': '+r.x.nom+' → '+({fait:'fait',rep:'reporté',np:'non placé',afaire:'à faire'}[st])}).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Récap copié'),()=>toast('Copie refusée'))};
 
 $('hAg').onchange=e=>{V.hAg=e.target.value;renderHeures()};$('hAn').onchange=e=>{V.hAn=+e.target.value||V.hAn;renderHeures()};
-$('calPdf').onclick=()=>faireLePdf('Calendrier_'+(S.moi||'agent')+'_'+V.cM+'.pdf',doc=>pageCalendrier(doc,S.moi,V.cM));
+$('calPdf').onclick=()=>faireLePdf('Calendrier_'+(moiNom()||'agent')+'_'+V.cM+'.pdf',doc=>pageCalendrier(doc,moiNom(),V.cM));
+$('moiNom').addEventListener('change',e=>{if(e.target.id==='moiVoir'){V.voir=e.target.value;renderMoi()}});
 $('calP').onclick=()=>{const [y,m]=V.cM.split('-').map(Number);const d=new Date(y,m-2,1);V.cM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderMoi()};
 $('calN').onclick=()=>{const [y,m]=V.cM.split('-').map(Number);const d=new Date(y,m,1);V.cM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderMoi()};
 $('moiType').onchange=()=>{const h=$('moiType').value==='horaire';$('moiAuL').hidden=h;$('moiDeb').hidden=!h;$('moiFin').hidden=!h;$('moiPrevu').hidden=!h;prevuMoi()};
@@ -1868,6 +1879,7 @@ $('wt').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)
 
 /* ---------- signalements : boutons ---------- */
 $('gTous').onclick=()=>{V.gTous=!V.gTous;renderSignal()};
+$('gVue').onclick=()=>{V.vueMns=!V.vueMns;$('gVue').textContent=V.vueMns?'↩ Revenir à ma vue':'👁 Voir comme un MNS';render()};
 $('gQuiSel').onchange=()=>{$('gQui').hidden=$('gQuiSel').value!=='__autre';if(!$('gQui').hidden)$('gQui').focus()};
 $('cMnsOk').onclick=()=>{const L=$('cMnsN').value.split('\n').map(x=>x.trim()).filter(Boolean);S.config={...S.config,mns:L};inval();render(true);if(db)ecrire(db.doc('config/main').set(S.config));toast('Noms des MNS enregistrés ('+L.length+')')};
 $('gEnv').onclick=async()=>{const sv=$('gQuiSel').hidden?'__autre':$('gQuiSel').value;

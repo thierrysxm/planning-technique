@@ -1,1 +1,1 @@
-{"version":"2027-01-02.52","fichiers":["index.html","api.php"],"notes":"Correctif : la page restait bloquée sur « Chargement… » quand elle s ouvrait directement sur le Tableau de bord."}
+{"version":"2027-01-02.53","fichiers":["index.html","api.php"],"notes":"Équipe › Espaces des agents : le responsable voit l espace de chaque agent ; Signalements : bouton Voir comme un MNS. Calendrier : journées coupées sur deux lignes."}
