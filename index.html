@@ -1011,7 +1011,7 @@ function syncSignalements(){if(document.body.classList.contains('ro')||!db)retur
 function lignesTravaux(l0){
   const L=[];
   for(let i=0;i<7;i++){const s=addD(l0,i),D=jourData(s);
-    const hors=x=>x.trav||x.prog||x.maint||x.cat||x.wid;
+    const hors=x=>x.cat!=='pap'&&(x.trav||x.prog||x.maint||x.cat||x.wid);   // le papier / administratif n'est ni suivi ni reporté
     D.items.filter(hors).forEach(x=>L.push({s,x,place:true}));
     D.unplaced.filter(x=>hors(x)||String(x.tid||'').startsWith('P:')).forEach(x=>L.push({s,x,place:false}))}
   return L.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:((a.x.s||0)-(b.x.s||0)))}
