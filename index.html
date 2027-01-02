@@ -298,7 +298,7 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
-#cal .cd .hh{display:block}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
+#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
 body.apercu #moiF,body.apercu #moiFT,body.apercu #calPer,body.apercu #moiDem .mz{display:none!important}
 #moiVoir{font:inherit;font-weight:700;min-height:40px}
 body.vuemns .siga{display:none!important}body.vuemns #v-signal::before{content:'👁 Aperçu : voici ce que voient les MNS.';display:block;background:#eef5fb;border-radius:8px;padding:8px 10px;margin-bottom:8px}
@@ -546,6 +546,16 @@ dialog .bar{margin-top:14px}
 <label style="display:block;margin:10px 0">Motif <input type="text" id="plMot" maxlength="200" placeholder="Congés annuels, RTT…" style="width:100%"></label>
 <div class="bar"><button class="main" id="plOk">Envoyer la demande</button><button id="plRe">Changer les dates</button><button id="plX">Annuler</button></div>
 <p class="note" style="margin:6px 0 0">La demande est envoyée au responsable, qui la valide ou la refuse.</p>
+</dialog>
+<dialog id="hzDlg">
+<h3 style="margin:0 0 2px">Horaire type — <span id="hzTitre"></span></h3>
+<p class="note" style="margin:0 0 10px">Enregistré pour <b>toutes les semaines</b> (c’est l’horaire de la ligne, repris dans Réglages). Pour un seul jour et un seul agent : Congés › Changement d’horaire.</p>
+<label style="display:block;margin:6px 0"><input type="checkbox" id="hzRepos"> Repos ce jour-là</label>
+<div id="hzH"><div class="bar"><label>de <input type="time" id="hzD1" step="300"></label><label>à <input type="time" id="hzF1" step="300"></label></div>
+<label style="display:block;margin:6px 0"><input type="checkbox" id="hzCoupe"> Journée coupée (second créneau)</label>
+<div class="bar" id="hzS2"><label>puis de <input type="time" id="hzD2" step="300"></label><label>à <input type="time" id="hzF2" step="300"></label></div></div>
+<p id="hzT" style="font-weight:700;margin:8px 0"></p>
+<div class="bar"><button class="main" id="hzOk">Enregistrer l’horaire type</button><button id="hzX">Annuler</button></div>
 </dialog>
 <dialog id="swDlg">
 <h3 id="swTitre" style="margin:0 0 4px"></h3>
@@ -1387,9 +1397,9 @@ function renderLignes(){
   let h='<tr><th class="name">Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th></tr>';
   LIGNES.forEach(l=>{let tot=0;
     h+='<tr><td class="name">'+esc(nomLigne(l))+'</td>'+JOURS.map((j,i)=>{const g=postesJ(S.config,l,i);
-      if(!g)return '<td class="r">Repos</td>';
+      if(!g)return '<td class="r" data-hl="'+l+'" data-hj="'+i+'">Repos</td>';
       const T=travail(g);tot+=T;
-      return '<td class="'+(g[0][0]<720?'m':'a')+'">'+(g.length>1?g.map(x=>fmt(x[0])+'–'+fmt(x[1])).join('<br>'):fmt(g[0][0])+'<br>'+fmt(g[0][1]))+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
+      return '<td class="'+(g[0][0]<720?'m':'a')+'" data-hl="'+l+'" data-hj="'+i+'">'+(g.length>1?g.map(x=>fmt(x[0])+'–'+fmt(x[1])).join('<br>'):fmt(g[0][0])+'<br>'+fmt(g[0][1]))+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
   $('lignesT').innerHTML=h}
 function pageLignes(doc){
   const COL={m:[198,235,189],a:[255,233,163],r:[246,180,173]};
@@ -1438,9 +1448,31 @@ function renderSemaine(){
       const tit=p0.agents.find(a=>a.base===l);let tot=0;
       h+='<tr><td class="name"><span style="font-size:18px">'+esc(tit?tit.nom:'—')+'</span><br><small style="color:var(--mute);font-weight:400">'+(l==='E'?'Entretien':LNOM[l])+'</small></td>'+jours.map(s=>{const c=celluleLigne(l,s);tot+=hCompte(S.config,s,c.T||0);
         const main=c.seg&&c.seg.length===1?fmt(c.seg[0][0])+'<br>'+fmt(c.seg[0][1]):esc(c.t[0]).replace(/ \/ /g,'<br>');
-        return '<td class="'+c.k+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(hCompte(S.config,s,c.T)>c.T?' → '+dur(hCompte(S.config,s,c.T)):'')+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
+        return '<td class="'+c.k+'" data-hl="'+l+'" data-hj="'+wd(s)+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(hCompte(S.config,s,c.T)>c.T?' → '+dur(hCompte(S.config,s,c.T)):'')+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
     h+='</table></div>'}
   $('semaines').innerHTML=h}
+
+/* ---------- horaire type d'une ligne : clic sur une case (enregistré pour toutes les semaines) ---------- */
+const JLONG=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+function ouvrirHoraire(l,j){if(document.body.classList.contains('ro'))return;
+  const g=postesJ(S.config,l,j)||[],v=x=>x==null?'':tm(x);
+  $('hzTitre').textContent=nomLigne(l)+' · '+JLONG[j];
+  $('hzRepos').checked=!g.length;$('hzD1').value=v(g[0]&&g[0][0]);$('hzF1').value=v(g[0]&&g[0][1]);
+  $('hzCoupe').checked=g.length>1;$('hzD2').value=v(g[1]&&g[1][0]);$('hzF2').value=v(g[1]&&g[1][1]);
+  $('hzDlg').dataset.l=l;$('hzDlg').dataset.j=j;majHz();$('hzDlg').showModal()}
+function majHz(){const r=$('hzRepos').checked;$('hzH').hidden=r;$('hzS2').hidden=r||!$('hzCoupe').checked;
+  const d1=hm($('hzD1').value),f1=hm($('hzF1').value),d2=hm($('hzD2').value),f2=hm($('hzF2').value);
+  let T=0;if(!r&&d1!=null&&f1>d1)T+=f1-d1;if(!r&&$('hzCoupe').checked&&d2!=null&&f2>d2)T+=f2-d2;$('hzT').textContent=r?'Repos':'Durée : '+dur(T)}
+['hzRepos','hzCoupe','hzD1','hzF1','hzD2','hzF2'].forEach(id=>$(id).addEventListener('input',majHz));
+$('hzX').onclick=()=>$('hzDlg').close();
+$('hzOk').onclick=()=>{const l=$('hzDlg').dataset.l,j=+$('hzDlg').dataset.j;let txt='';
+  if(!$('hzRepos').checked){const d1=hm($('hzD1').value),f1=hm($('hzF1').value);if(d1==null||f1==null||f1<=d1){toast('Indique une heure de début et de fin');return}
+    txt=tm(d1)+'-'+tm(f1);
+    if($('hzCoupe').checked){const d2=hm($('hzD2').value),f2=hm($('hzF2').value);if(d2==null||f2==null||f2<=d2||d2<f1){toast('Second créneau incorrect (il doit commencer après la fin du premier)');return}txt+=' '+tm(d2)+'-'+tm(f2)}}
+  const H=clone(S.config.horaires||{});H[l]=(H[l]||['','','','','','','']).slice();while(H[l].length<7)H[l].push('');H[l][j]=txt;
+  S.config={...S.config,horaires:H};inval();render(true);if(db)ecrire(db.doc('config/main').set(S.config));
+  $('hzDlg').close();toast('Horaire type enregistré : '+nomLigne(l)+' le '+JLONG[j]+' → '+(txt?horTxt(segsOf(txt)):'repos')+' (toutes les semaines)')};
+document.addEventListener('click',e=>{const c=e.target.closest('td[data-hl]');if(!c||e.target.closest('a'))return;ouvrirHoraire(c.dataset.hl,+c.dataset.hj)});
 
 /* ---------- vue Tâches ---------- */
 function rowT(t){
