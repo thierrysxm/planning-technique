@@ -1,1 +1,1 @@
-{"version":"2027-01-02.57","fichiers":["index.html","api.php"],"notes":"Horaires : clic sur une case pour changer l horaire type de la ligne (enregistré pour toutes les semaines)."}
+{"version":"2027-01-02.58","fichiers":["index.html","api.php"],"notes":"Horaires : moyenne des heures par agent sur les 4 semaines affichées, avec l écart à 35 h."}
