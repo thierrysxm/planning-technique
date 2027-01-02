@@ -183,7 +183,7 @@ switch ($action) {
             // un MNS ne reçoit que les signalements
             // « vus » : ce que chaque agent a déjà vu de son planning ; un agent ne reçoit que le sien
             if ($r['coll'] === 'vus' && ($role !== 'agent' || $r['id'] !== 'v_' . md5((string)$moi))) continue;
-            if ($role === 'direction' && in_array($r['coll'], ['demandes', 'vus'], true)) continue;
+            if ($role === 'direction' && $r['coll'] === 'vus') continue;
             if ($role === 'mns' && $r['coll'] === 'config') { $res[] = ['c' => 'config', 'id' => $r['id'], 'd' => ['mns' => $d['mns'] ?? []]]; continue; }
             if ($role === 'mns' && $r['coll'] !== 'signalements') continue;
             $res[] = ['c' => $r['coll'], 'id' => $r['id'], 'd' => $d];

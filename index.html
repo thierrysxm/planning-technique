@@ -81,7 +81,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <div id="navG" role="tablist" aria-label="Rubriques"></div>
 <nav id="nav">
-<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan" class="dir">Semaine</a><a href="#semaine" class="noag dir" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag dir" data-g="trav">Travaux</a><a href="#programme" class="noag dir" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#moi" class="noag" data-g="equipe">Espaces des agents</a><a href="#bord" class="noag dir" data-g="bord">Consommation</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan" class="dir">Semaine</a><a href="#semaine" class="noag dir" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag dir" data-g="trav">Travaux</a><a href="#programme" class="noag dir" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#moi" class="noag dir" data-g="equipe">Espaces des agents</a><a href="#bord" class="noag dir" data-g="bord">Consommation</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
 </nav>
 </header>
 <main>
@@ -1185,9 +1185,9 @@ function alerteAgent(nom){const C=changementsAgent(nom),el=$('moiAlerte');V.chg=
   $('moiVu').onclick=async()=>{const b=$('moiVu');b.disabled=true;try{await api('vu',{sig:C.cur});S.vus=[{sig:C.cur}];toast('Merci, c’est noté');render()}catch(x){toast('Enregistrement impossible ('+(x.code||'erreur')+')');b.disabled=false}}}
 
 /* agent affiché dans « Mon espace » : l'agent connecté, ou celui choisi par le responsable */
-function moiNom(){if(S.moi)return S.moi;const L=S.config.agents.filter(a=>a.nom).map(a=>a.nom);if(!L.includes(V.voir))V.voir=L[0]||'';return V.voir}
+function moiNom(){if(S.moi&&document.body.dataset.role!=='direction')return S.moi;const L=S.config.agents.filter(a=>a.nom).map(a=>a.nom);if(!L.includes(V.voir))V.voir=L[0]||'';return V.voir}
 function renderMoi(){
-  const nom=moiNom(),ap=!S.moi;document.body.classList.toggle('apercu',ap);
+  const nom=moiNom(),ap=!S.moi||document.body.dataset.role==='direction';document.body.classList.toggle('apercu',ap);
   if(ap){$('moiNom').innerHTML='<select id="moiVoir" aria-label="Agent affiché">'+S.config.agents.filter(a=>a.nom).map(a=>'<option'+(a.nom===nom?' selected':'')+'>'+esc(a.nom)+'</option>').join('')+'</select> <small class="note">aperçu de ce que voit l’agent</small>'}
   else $('moiNom').textContent=nom;
   const L=(S.demandes||[]).filter(d=>d.agent===nom).sort((a,b)=>a.du<b.du?1:-1);
@@ -1645,7 +1645,7 @@ function render(force){
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function vueAutorisee(v){const r=document.body.dataset.role;
   if(r==='mns')return 'signal';
-  if(r==='direction')return ['bord','semaine','hebdo','travaux','programme'].includes(v)?v:'bord';
+  if(r==='direction')return ['bord','moi','semaine','hebdo','travaux','programme'].includes(v)?v:'bord';
   if(r==='agent')return ['moi','jour','hebdo','signal'].includes(v)?v:'moi';
   if(v==='demandes'&&r!=='modif')return 'jour';return v}
 function route(){const h=location.hash.slice(1),avant=V.view;if(VUES.includes(h))V.view=h;
@@ -2280,7 +2280,7 @@ async function connecterServeur(){
   document.body.classList.toggle('ro',ROLE!=='modif');
   etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
-  if(ROLE==='direction'){const lh=document.querySelector('#nav a[href="#hebdo"]'),ls=document.querySelector('#nav a[href="#semaine"]');if(lh&&ls)lh.before(ls);const h=document.querySelector('header h1');h.textContent='Centre aquatique';const sp=document.createElement('span');sp.textContent=' – '+(S.moi||'Direction');sp.style.fontWeight='600';h.appendChild(sp);const st=document.querySelector('header h1+p');if(st)st.textContent='Direction · consultation';document.title='Centre aquatique – '+(S.moi||'Direction')}
+  if(ROLE==='direction'){const lh=document.querySelector('#nav a[href="#hebdo"]'),ls=document.querySelector('#nav a[href="#semaine"]');if(lh&&ls)lh.before(ls);const lm=document.querySelector('#nav a[href="#moi"][data-g]');if(lm&&ls){lm.dataset.g='plan';ls.before(lm)}const h2=document.querySelector('#v-moi h2')||$('moiNom').parentNode;if(h2&&h2.firstChild&&h2.firstChild.nodeType===3)h2.firstChild.textContent='Espace de ';const apn=document.querySelector('.apnote');if(apn)apn.textContent='Consultation : tu vois l’espace exactement comme l’agent (calendrier, horaires, demandes), sans rien pouvoir modifier.';const h=document.querySelector('header h1');h.textContent='Centre aquatique';const sp=document.createElement('span');sp.textContent=' – '+(S.moi||'Direction');sp.style.fontWeight='600';h.appendChild(sp);const st=document.querySelector('header h1+p');if(st)st.textContent='Direction · consultation';document.title='Centre aquatique – '+(S.moi||'Direction')}
   if(ROLE==='mns'){document.title='Signalements techniques';document.querySelector('header h1').firstChild.textContent='Signalements techniques ';const st=document.querySelector('header h1+p');if(st)st.textContent='Centre aquatique · maîtres-nageurs'}
   const diato=()=>ROLE==='mns'?Promise.resolve():api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
   try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif'){comptes();migrations()}}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
