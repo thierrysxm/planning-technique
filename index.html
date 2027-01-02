@@ -459,12 +459,12 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 
 <section id="v-absences" hidden>
 <h2>Congés et horaires modifiés</h2>
-<p class="note">Quand un agent est absent, la personne de la ligne 4 prend sa ligne (ligne 1, puis 2, 3, entretien). Si deux personnes manquent, une alerte s'affiche dans la vue Jour.</p>
+<p class="note">Quand un agent est absent, la personne de la ligne 4 prend sa ligne (ligne 1, puis 2, 3, entretien). Si deux personnes manquent, une alerte s'affiche dans la vue Jour. <b>Horaire modifié</b> : un ou deux créneaux (journée coupée), pour un agent ou « tous les techniciens » d’un coup. <b>Repos</b> : jour off sans chercher de remplaçant. <b>Fermeture</b> : personne ne travaille (comme un férié).</p>
 <div class="bar">
 <select id="aAg" aria-label="Agent"></select>
-<select id="aType" aria-label="Type"><option>Absence</option><option value="Horaire">Horaire modifié</option></select>
+<select id="aType" aria-label="Type"><option>Absence</option><option value="Horaire">Horaire modifié</option><option value="Repos">Repos (sans remplaçant)</option><option value="Fermeture">Fermeture du centre (personne)</option></select>
 <label>du <input type="date" id="aDu"></label><label>au <input type="date" id="aAu"></label>
-<input type="time" id="aDeb" aria-label="Début" hidden><input type="time" id="aFin" aria-label="Fin" hidden>
+<input type="time" id="aDeb" aria-label="Début" hidden><input type="time" id="aFin" aria-label="Fin" hidden><span id="aPuis" hidden>puis</span><input type="time" id="aDeb2" aria-label="Début 2e créneau" title="Journée coupée (facultatif)" hidden><input type="time" id="aFin2" aria-label="Fin 2e créneau" hidden>
 <input type="text" id="aMot" placeholder="Motif (congé, formation…)">
 <button class="main" id="aAdd">Ajouter</button> <button id="aAnn" hidden>Annuler</button>
 </div>
@@ -634,14 +634,19 @@ function feries(an){if(memoF[an])return memoF[an];
 function ferie(s){return feries(+s.slice(0,4))[s]||''}
 function moisFerTrav(cfg){return String(cfg.feriesTravailles??'7,8').split(/[^0-9]+/).filter(Boolean).map(Number)}
 function ferieChome(S,s){const n=ferie(s);return n&&!moisFerTrav(S.config).includes(+s.slice(5,7))?n:''}
+function fermeture(S,s){const f=(S.absences||[]).find(b=>b.type==='Fermeture'&&b.du<=s&&s<=(b.au||b.du));return f?(f.motif||'Fermeture du centre'):''}
+function jourChome(S,s){return ferieChome(S,s)||fermeture(S,s)}
+/* horaire modifié : un ou deux créneaux */
+function txtHoraire(x){return (x.debut||'')+'-'+(x.fin||'')+(x.debut2&&x.fin2?' '+x.debut2+'-'+x.fin2:'')}
 
 /* journée « brute » d'un agent (avant contrôle des repos) */
-function absDe(S,nom,d){return S.absences.find(b=>b.agent===nom&&b.du<=d&&d<=(b.au||b.du))}
-function manqueJour(S,d){const cfg=S.config;if(ferieChome(S,d))return [];
-  return LIGNES.filter(l=>l!=='L4'&&poste(cfg,l,d)&&!cfg.agents.some(a=>a.nom&&ligneBase(cfg,a,d)===l&&!(absDe(S,a.nom,d)&&absDe(S,a.nom,d).type!=='Horaire')))}
+/* saisie qui s'applique à un agent ce jour-là ; si plusieurs se chevauchent, la plus courte (la plus précise) l'emporte, puis la plus récente */
+function absDe(S,nom,d){let best=null,bl=1e9;(S.absences||[]).forEach(b=>{if(b.agent!==nom||b.type==='Fermeture'||!(b.du<=d&&d<=(b.au||b.du)))return;const l=(toD(b.au||b.du)-toD(b.du));if(l<=bl){best=b;bl=l}});return best}
+function manqueJour(S,d){const cfg=S.config;if(jourChome(S,d))return [];
+  return LIGNES.filter(l=>l!=='L4'&&poste(cfg,l,d)&&!cfg.agents.some(a=>a.nom&&ligneBase(cfg,a,d)===l&&!(absDe(S,a.nom,d)&&!['Horaire','Repos'].includes(absDe(S,a.nom,d).type))))}
 function brut(S,a,d){const cfg=S.config,base=ligneBase(cfg,a,d),x=absDe(S,a.nom,d);
-  if(ferieChome(S,d))return {k:'ferie',ligne:base,segs:null};
-  if(x){if(x.type==='Horaire'){const g=seg((x.debut||'')+'-'+(x.fin||''));return {k:'perso',ligne:base,segs:g?[g]:null}}return {k:'abs',ligne:base,segs:null}}
+  if(jourChome(S,d))return {k:'ferie',ligne:base,segs:null};
+  if(x){if(x.type==='Horaire')return {k:'perso',ligne:base,segs:segsOf(txtHoraire(x))};if(x.type==='Repos')return {k:'perso',ligne:base,segs:null};return {k:'abs',ligne:base,segs:null}}
   if(base==='L4'){const m=manqueJour(S,d);if(m.length)return {k:'rempl',ligne:m[0],remplace:m[0],segs:postes(cfg,m[0],d)}}
   return {k:base==='L4'?'l4':'own',ligne:base,segs:postes(cfg,base,d)}}
 /* semaine du remplaçant : au plus 5 jours d'affilée (6 en dernier recours) et 11 h de repos entre deux journées */
@@ -699,14 +704,15 @@ function journeesAgent(S,a,lun){
 
 /* qui travaille ce jour-là, sur quelle ligne, avec quels horaires */
 function planJour(S,s){
-  const cfg=S.config,alertes=[],fc=ferieChome(S,s),ft=ferie(s);
-  if(fc)alertes.push('Jour férié ('+fc+') : non travaillé');else if(ft)alertes.push('Jour férié travaillé ('+ft+')');
+  const cfg=S.config,alertes=[],fm=fermeture(S,s),fc=ferieChome(S,s)||fm,ft=ferie(s);
+  if(fm)alertes.push('Centre fermé ('+fm+') : personne ne travaille');else if(fc)alertes.push('Jour férié ('+fc+') : non travaillé');else if(ft)alertes.push('Jour férié travaillé ('+ft+')');
   const ag=cfg.agents.filter(a=>a.nom).map(a=>{
     const base=ligneBase(cfg,a,s),x=absDe(S,a.nom,s);
     const r={nom:a.nom,base,ligne:base,absent:false,motif:'',remplace:'',seg:poste(cfg,base,s),segs:postes(cfg,base,s),perso:false,note:'',repos:false,poids:a.poids==null?100:+a.poids,excl:a.excl||''};
-    if(x){ if(x.type==='Horaire'){const g=seg((x.debut||'')+'-'+(x.fin||''));r.seg=g;r.segs=g?[g]:null;r.perso=true;r.motif=x.motif||'Horaire modifié'}
+    if(x){ if(x.type==='Horaire'){const t=txtHoraire(x);r.seg=seg(t);r.segs=segsOf(t);r.perso=true;r.motif=x.motif||'Horaire modifié'}
+           else if(x.type==='Repos'){r.seg=null;r.segs=null;r.repos=true;r.note=x.motif||'repos';r.motif=x.motif||'Repos'}
            else {r.absent=true;r.motif=x.motif||'Absent';r.seg=null;r.segs=null} }
-    if(fc){r.seg=null;r.segs=null;r.ferie=fc;r.motif='Férié';r.perso=false;r.absent=false;r.note='';return r}
+    if(fc){r.seg=null;r.segs=null;r.ferie=fc;r.motif=fm?'Fermé':'Férié';r.perso=false;r.absent=false;r.note='';return r}
     if(base==='L4'&&!x){const j=journeesAgent(S,a,lundi(s))[s];
       if(j.k==='rempl'){r.ligne=j.ligne;r.remplace=j.ligne}
       r.segs=j.segs;r.seg=j.segs?[j.segs[0][0],j.segs[j.segs.length-1][1]]:null;r.note=j.note||'';r.repos=j.k==='repos';
@@ -799,7 +805,7 @@ function depuisType(S,s,p){
   b.taches.forEach(t=>{const src=S.taches.find(x=>x.id===t.id);if((src&&/mois/.test(src.freq||''))||String(t.id).startsWith('DIA:'))flex.push(t)});
   return repartir(p,{taches:flex,fixes,nonFixes:b.nonFixes})}
 function typeActif(S){return Object.values(S.type||{}).some(a=>a&&a.length)}
-function journeeAuto(S,s,p){if(ferieChome(S,s))return {items:[],unplaced:[]};return ((S.type||{})[wd(s)]||[]).length?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
+function journeeAuto(S,s,p){if(jourChome(S,s))return {items:[],unplaced:[]};return ((S.type||{})[wd(s)]||[]).length?depuisType(S,s,p):repartir(p,besoinsJour(S,s,p))}
 
 /* ---------- diatomée lue dans les relevés (conso) ---------- */
 function debitActuel(S,k){
@@ -1129,7 +1135,7 @@ function renderCal(nom){
   for(let s=d0;s.slice(0,7)<=V.cM||wd(s)!==0;s=addD(s,1)){
     const dans=s.slice(0,7)===V.cM,a=s>=debutDecompte()?plan(s).agents.find(x=>x.nom===nom):null;let c='r',t='Repos';
     if(!a||s<debutDecompte()){c='x';t=''}
-    else if(a.ferie){c='x fe';t='Férié<small>'+esc(a.ferie)+'</small>'}
+    else if(a.ferie){c='x fe';t=esc(a.motif||'Férié')+'<small>'+esc(a.ferie)+'</small>'}
     else if(a.absent){c='x';t=a.motif}
     else if(a.seg){c=a.seg[0]<720?'m':'a';const T=travail(a.segs||[a.seg]),TC=hCompte(S.config,s,T);if(dans)tot+=TC;t=(ferie(s)?'<small class="ft">férié</small>':'')+hhCal(a.segs||[a.seg])+'<small>'+dur(T)+(TC>T?' → '+dur(TC):'')+(a.perso?' · modifié':a.remplace?' · remplace':'')+'</small>'}
     if(wd(s)===0){const lg=(lignesDe(nom,s,s)[0]||{}).l||'';h+='<div class="cw'+(lg==='L1'?' cw1':'')+'" title="'+(LNOM[lg]||'')+'">S'+String(numSem(s)).padStart(2,'0')+(lg?'<small>'+esc(lg)+'</small>':'')+'</div>'}
@@ -1141,7 +1147,7 @@ function renderCal(nom){
   // liste des 7 prochains jours (affichée sur téléphone)
   let q='<h4>Mes 7 prochains jours</h4>',d1=auj<debutDecompte()?debutDecompte():auj;
   for(let i=0;i<7;i++){const s=addD(d1,i),a=plan(s).agents.find(x=>x.nom===nom);let c='r',t='Repos';
-    if(!a){c='x';t=''}else if(a.ferie){c='x';t='Férié <small>'+esc(a.ferie)+'</small>'}else if(a.absent){c='x';t=esc(a.motif||'Absent')}
+    if(!a){c='x';t=''}else if(a.ferie){c='x';t=esc(a.motif||'Férié')+' <small>'+esc(a.ferie)+'</small>'}else if(a.absent){c='x';t=esc(a.motif||'Absent')}
     else if(a.seg){c=a.seg[0]<720?'m':'a';t='<b>'+horTxt(a.segs||[a.seg])+'</b> <small>'+dur(travail(a.segs||[a.seg]))+(a.perso?' · modifié':a.remplace?' · remplace '+LNOM[a.remplace].toLowerCase():'')+'</small>'}
     const dem=(S.demandes||[]).find(x=>x.agent===nom&&x.statut==='attente'&&x.du<=s&&x.au>=s);
     const lib=s===auj?'Aujourd’hui':s===addD(auj,1)?'Demain':JOURS[wd(s)]+' '+toD(s).getDate()+' '+MOIS[+s.slice(5,7)-1].slice(0,4)+'.';
@@ -1459,8 +1465,9 @@ function celluleLigne(l,s){
   const p=plan(s),g=postes(S.config,l,s);
   const tit=p.agents.find(a=>a.base===l);
   const km=x=>x&&x[0][0]<720?'m':'a';
-  if(tit&&tit.ferie)return {k:'x',t:['Férié',tit.ferie]};
-  if(!tit&&ferieChome(S,s))return {k:'x',t:['Férié',ferieChome(S,s)]};
+  if(tit&&tit.ferie)return {k:'x',t:[tit.motif||'Férié',tit.ferie]};
+  if(!tit&&jourChome(S,s))return {k:'x',t:[fermeture(S,s)?'Fermé':'Férié',jourChome(S,s)]};
+  if(tit&&tit.repos&&!tit.remplace&&tit.base!=='L4')return {k:'r',t:['Repos',tit.note]};
   if(tit&&tit.absent){if(!g)return {k:'x',t:[tit.motif||'Congé']};
     const r=p.agents.find(a=>a.remplace===l);
     return {k:'x',t:[tit.motif||'Congé',r?'remplacé par '+r.nom:'NON COUVERT'],warn:!r}}
@@ -1548,9 +1555,9 @@ function sauverT(t){const i=S.taches.findIndex(x=>x.id===t.id);if(i<0)S.taches.p
 const dfr=s=>s?toD(s).toLocaleDateString('fr-FR'):'';
 function renderListes(){
   const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom);
-  const keep=$('aAg').value;$('aAg').innerHTML=ags.map(n=>'<option>'+esc(n)+'</option>').join('');if(ags.includes(keep))$('aAg').value=keep;
+  const keep=$('aAg').value;$('aAg').innerHTML=ags.map(n=>'<option>'+esc(n)+'</option>').join('')+'<option value="__tech">— Tous les techniciens (lignes 1 à 4)</option><option value="__tous">— Toute l’équipe</option>';if(ags.includes(keep)||keep.startsWith('__'))$('aAg').value=keep;
   $('at').innerHTML='<tr><th>Agent</th><th>Type</th><th>Du</th><th>Au</th><th>Horaire</th><th>Motif</th><th></th></tr>'+
-    (S.absences.length?S.absences.slice().sort((a,b)=>a.du<b.du?-1:1).map(a=>'<tr data-id="'+esc(a.id)+'"><td class="name">'+esc(a.agent)+'</td><td>'+(a.type==='Horaire'?'Horaire modifié':'Absence')+'</td><td>'+dfr(a.du)+'</td><td>'+dfr(a.au)+'</td><td>'+(a.type==='Horaire'?esc(a.debut)+'–'+esc(a.fin):'')+'</td><td>'+esc(a.motif)+'</td><td style="white-space:nowrap"><button class="ed" data-ed title="Modifier">✎ Modifier</button> <button class="del" data-del>✕</button></td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune</td></tr>');
+    (S.absences.length?S.absences.slice().sort((a,b)=>a.du<b.du?-1:1).map(a=>'<tr data-id="'+esc(a.id)+'"><td class="name">'+(a.type==='Fermeture'?'<b>Tout le centre</b>':esc(a.agent))+'</td><td>'+({Horaire:'Horaire modifié',Repos:'Repos',Fermeture:'Fermeture'}[a.type]||'Absence')+'</td><td>'+dfr(a.du)+'</td><td>'+dfr(a.au)+'</td><td>'+(a.type==='Horaire'?esc(horTxt(segsOf(txtHoraire(a))||[])):'')+'</td><td>'+esc(a.motif)+'</td><td style="white-space:nowrap"><button class="ed" data-ed title="Modifier">✎ Modifier</button> <button class="del" data-del>✕</button></td></tr>').join(''):'<tr><td colspan="7" class="note">Aucune</td></tr>');
   const noms=[...new Set(S.taches.map(t=>t.nom).filter(Boolean))].sort();
   $('dlT').innerHTML=noms.map(n=>'<option value="'+esc(n)+'">').join('');
   $('dlQ').innerHTML=['L1','L2','L3','L4','Entretien','L3 + L4'].concat(ags).map(n=>'<option value="'+esc(n)+'">').join('');
@@ -1714,7 +1721,7 @@ $('tt').addEventListener('change',e=>{
 function confirmer(btn,fn,txt){if(btn.dataset.ok){delete btn.dataset.ok;btn.textContent=txt||'✕';fn();return}btn.dataset.ok=1;const t0=txt||'✕';btn.textContent='Confirmer ?';setTimeout(()=>{if(btn.isConnected&&btn.dataset.ok){delete btn.dataset.ok;btn.textContent=t0}},3000)}
 $('tt').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)confirmer(b,()=>{supprimer('taches',b.closest('tr').dataset.id);renderTaches(true)})});
 $('at').addEventListener('click',e=>{const m=e.target.closest('[data-ed]');if(m){const a=S.absences.find(x=>x.id===m.closest('tr').dataset.id);if(!a)return;
-    aEdit=a.id;$('aAg').value=a.agent;$('aType').value=a.type==='Horaire'?'Horaire':'Absence';$('aType').onchange();$('aDu').value=a.du||'';$('aAu').value=a.au||a.du||'';
+    aEdit=a.id;if(a.agent!=='*')$('aAg').value=a.agent;$('aType').value=['Horaire','Repos','Fermeture'].includes(a.type)?a.type:'Absence';$('aType').onchange();$('aDeb2').value=a.debut2||'';$('aFin2').value=a.fin2||'';$('aDu').value=a.du||'';$('aAu').value=a.au||a.du||'';
     $('aDeb').value=a.debut?String(a.debut).padStart(5,'0'):'';$('aFin').value=a.fin?String(a.fin).padStart(5,'0'):'';$('aMot').value=a.motif||'';
     $('aAdd').textContent='Enregistrer la modification';$('aAnn').hidden=false;$('aAg').scrollIntoView({behavior:'smooth',block:'center'});return}
   const b=e.target.closest('[data-del]');if(b)confirmer(b,()=>supprimer('absences',b.closest('tr').dataset.id))});
@@ -1722,16 +1729,19 @@ $('pt').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b
 $('addT').onclick=()=>{const id='T'+Date.now().toString(36);const ord=S.taches.reduce((m,t)=>Math.max(m,t.ord||0),0)+1;
   sauverT({id,ord,nom:'',jours:[false,false,false,false,false,false,false],duree:30,qui:'Tech',nb:1,tot:'6:00',tard:'13:00',freq:'Chaque semaine',sem:''});
   renderTaches(true);const r=$('tt').querySelector('tr[data-id="'+id+'"] input');if(r){r.focus();r.scrollIntoView({block:'center'})}};
-$('aType').onchange=()=>{const h=$('aType').value==='Horaire';$('aDeb').hidden=!h;$('aFin').hidden=!h};
+$('aType').onchange=()=>{const t=$('aType').value,h=t==='Horaire';['aDeb','aFin','aDeb2','aFin2','aPuis'].forEach(id=>$(id).hidden=!h);$('aAg').hidden=t==='Fermeture'};
 $('aAdd').onclick=()=>{const du=$('aDu').value,au=$('aAu').value||du,type=$('aType').value;
   if(!du){toast('Choisis la date de début');return}if(au<du){toast('La date de fin est avant le début');return}
-  const o={agent:$('aAg').value,type,du,au,motif:$('aMot').value.trim()};
-  if(type==='Horaire'){o.debut=$('aDeb').value;o.fin=$('aFin').value;if(!seg(o.debut+'-'+o.fin)){toast('Indique l\'horaire');return}}
-  if(aEdit){const i=S.absences.findIndex(x=>x.id===aEdit);if(i>=0){const anc={...S.absences[i]};delete anc.id;delete anc.debut;delete anc.fin;const n={...anc,...o};S.absences[i]={id:aEdit,...n};inval();render();if(db)ecrire(db.doc('absences/'+aEdit).set(n))}
+  const o={agent:type==='Fermeture'?'*':$('aAg').value,type,du,au,motif:$('aMot').value.trim()};
+  if(type==='Horaire'){o.debut=$('aDeb').value;o.fin=$('aFin').value;if(!seg(o.debut+'-'+o.fin)){toast('Indique l\'horaire');return}
+    if($('aDeb2').value||$('aFin2').value){o.debut2=$('aDeb2').value;o.fin2=$('aFin2').value;const d2=hm(o.debut2),f2=hm(o.fin2);if(d2==null||f2==null||f2<=d2||d2<hm(o.fin)){toast('Second créneau incorrect (après la fin du premier)');return}}}
+  if(!aEdit&&o.agent.startsWith('__')){const L=S.config.agents.filter(x=>x.nom&&(o.agent==='__tous'||x.s1!=='E')).map(x=>x.nom);
+    L.forEach(n=>ajouter('absences',{...o,agent:n}));$('aMot').value='';toast(L.length+' lignes ajoutées ('+L.join(', ')+')');return}
+  if(aEdit){const i=S.absences.findIndex(x=>x.id===aEdit);if(i>=0){if(o.agent.startsWith('__')){toast('En modification, choisis un seul agent');return}const anc={...S.absences[i]};delete anc.id;delete anc.debut;delete anc.fin;delete anc.debut2;delete anc.fin2;const n={...anc,...o};S.absences[i]={id:aEdit,...n};inval();render();if(db)ecrire(db.doc('absences/'+aEdit).set(n))}
     finEditAbs();toast('Modifié');return}
   ajouter('absences',o);$('aMot').value='';toast('Ajouté')};
 let aEdit=null;
-function finEditAbs(){aEdit=null;$('aAdd').textContent='Ajouter';$('aAnn').hidden=true;$('aMot').value='';$('aDu').value='';$('aAu').value=''}
+function finEditAbs(){aEdit=null;$('aDeb2').value='';$('aFin2').value='';$('aAdd').textContent='Ajouter';$('aAnn').hidden=true;$('aMot').value='';$('aDu').value='';$('aAu').value=''}
 $('aAnn').onclick=finEditAbs;
 $('pAdd').onclick=()=>{const o={date:$('pDate').value,nom:$('pNom').value.trim(),qui:$('pQui').value.trim(),debut:$('pDeb').value,duree:+$('pDur').value||60,remplace:$('pRem').value};
   if(!o.date||!o.nom||!o.qui||!o.debut){toast('Indique la date, la tâche, qui et l\'heure');return}
