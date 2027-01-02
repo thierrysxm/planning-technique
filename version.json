@@ -1,1 +1,1 @@
-{"version":"2027-01-02.54","fichiers":["index.html","api.php"],"notes":"Tableau de bord : comparaison aux mêmes dates un an plus tôt (période en cours coupée au dernier relevé) et choix de dates libres."}
+{"version":"2027-01-02.55","fichiers":["index.html","api.php"],"notes":"Vue Semaine : récapitulatif des interventions hors semaine type sous le planning (fait / à faire / reporté, report à la semaine suivante)."}

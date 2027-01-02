@@ -184,6 +184,10 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <button class="aim" aria-pressed="true">Aimant : oui</button><button id="hUndo" disabled>Annuler</button><button id="hImp">Imprimer la semaine</button><button id="hType">Valider comme semaine type</button></div>
 <p class="note">Toutes les tâches de l'équipe, jour par jour. Fais glisser un bloc vers un autre jour ou une autre heure : la page choisit l'agent libre le moins chargé (et garde le même agent si tu restes sur le même jour). Touche un bloc pour ouvrir la journée. En violet : entretien.</p>
 <div id="hboard" class="board"></div>
+<div class="bar" style="margin-top:16px"><h3 style="margin:0">Interventions hors semaine type</h3><span class="sp"></span><button class="main" id="hRep">Reporter les restants à la semaine suivante</button></div>
+<p class="note">Travaux, maintenance, nettoyage, papier, tâches programmées et reports de la semaine affichée. Marque-les « Fait » ici ; ce qui reste peut être reporté à la semaine suivante.</p>
+<div id="hStats" class="rstats"></div>
+<div class="scroll"><table class="tt" id="ht"></table></div>
 </section>
 <section id="v-type" hidden>
 <div class="bar" id="tJours"></div>
@@ -216,14 +220,14 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .wk{table-layout:fixed;min-width:760px}.wk tr+tr td{border-top:3px solid var(--ld14)}.wk th.name{width:130px}.wk th:last-child{width:76px}
 </style>
 <style>
-#rStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}
-#rStats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
-#rStats b{display:block;font-size:30px;line-height:1.1}
-#rStats small{color:var(--mute)}
-#rt tr.st-fait td{color:var(--mute)}#rt tr.st-fait .name{text-decoration:line-through}
-#rt tr.st-rep td{color:var(--mute);font-style:italic}
-#rt tr.st-np td:nth-child(5){color:var(--bad);font-weight:600}
-#rt td{padding:6px 8px}#rt .rf{min-height:36px}
+#rStats,#hStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+#rStats div,#hStats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+#rStats b,#hStats b{display:block;font-size:30px;line-height:1.1}
+#rStats small,#hStats small{color:var(--mute)}
+#rt tr.st-fait td,#ht tr.st-fait td{color:var(--mute)}#rt tr.st-fait .name,#ht tr.st-fait .name{text-decoration:line-through}
+#rt tr.st-rep td,#ht tr.st-rep td{color:var(--mute);font-style:italic}
+#rt tr.st-np td:nth-child(5),#ht tr.st-np td:nth-child(5){color:var(--bad);font-weight:600}
+#rt td,#ht td{padding:6px 8px}#rt .rf,#ht .rf{min-height:36px}
 .blk.fait{opacity:.55}.blk.rep{opacity:.4;border-style:dashed}
 .blk.maint{border:2px solid var(--bad);border-left-width:6px;background:#fde3df}
 .pal.maint{border:2px solid var(--bad);border-left-width:6px;background:#fde3df;font-weight:700}
@@ -922,7 +926,8 @@ function renderHebdo(){
     D.items.filter(i=>noms.has(i.agent)).forEach(i=>items.push({...i,k:s,oid:i.id,id:s+'|'+i.id,qui:i.agent,ent:ent.has(i.agent)}))});
   CUR={ctx:'hebdo',cols,items,unplaced:[]};
   grille($('hboard'),cols,items,{libreChevauche:true,min:215});
-  renderPal()}
+  renderPal()
+  recapSemaine(l0,$('hStats'),$('ht'),$('hRep'));}
 function placer(d,date,b,s,pref){
   const p=plan(date),e=s+b.L;
   const libre=a=>a.seg&&!a.absent&&(a.segs||[a.seg]).some(g=>s>=g[0]&&e<=g[1])&&!d.items.some(x=>x.agent===a.nom&&s<x.e&&e>x.s);
@@ -1006,27 +1011,30 @@ function syncSignalements(){if(document.body.classList.contains('ro')||!db)retur
 function lignesTravaux(l0){
   const L=[];
   for(let i=0;i<7;i++){const s=addD(l0,i),D=jourData(s);
-    D.items.filter(x=>x.trav||x.prog).forEach(x=>L.push({s,x,place:true}));
-    D.unplaced.filter(x=>x.trav||String(x.tid||'').startsWith('P:')).forEach(x=>L.push({s,x,place:false}))}
+    const hors=x=>x.trav||x.prog||x.maint||x.cat||x.wid;
+    D.items.filter(hors).forEach(x=>L.push({s,x,place:true}));
+    D.unplaced.filter(x=>hors(x)||String(x.tid||'').startsWith('P:')).forEach(x=>L.push({s,x,place:false}))}
   return L.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:((a.x.s||0)-(b.x.s||0)))}
 const statut=r=>r.x.fait?'fait':r.x.rep?'rep':!r.place?'np':'afaire';
+/* récapitulatif des interventions hors habitude d'une semaine (onglet Travaux et vue Semaine) */
+function recapSemaine(l0,eStats,eTab,eRep){
+  const L=lignesTravaux(l0),auj=iso(new Date()),n={fait:0,rep:0,np:0,afaire:0},m={fait:0,reste:0};
+  L.forEach(r=>{const st=statut(r);n[st]++;const d=r.place?r.x.e-r.x.s:(+r.x.duree||0);if(st==='fait')m.fait+=d;else if(st!=='rep')m.reste+=d});
+  eStats.innerHTML=[['Prévus',L.length,''],['Faits',n.fait,dur(m.fait)],['Restants',n.afaire+n.np,dur(m.reste)],['Reportés',n.rep,'']].map(x=>'<div><b>'+x[1]+'</b>'+x[0]+(x[2]?'<small> · '+x[2]+'</small>':'')+'</div>').join('');
+  const lib={fait:'✓ Fait',rep:'Reporté',np:'Non placé',afaire:'À faire'};
+  eTab.innerHTML='<tr><th>Jour</th><th>Heure</th><th>Agent</th><th>Intervention</th><th>État</th><th></th></tr>'+(L.length?L.map((r,i)=>{const st=statut(r),retard=st==='afaire'&&r.s<auj;
+    return '<tr class="st-'+st+'"><td><a href="#jour" data-go="'+r.s+'">'+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+'</a></td><td>'+(r.place?fmt(r.x.s)+'–'+fmt(r.x.e):'')+'</td><td>'+esc(r.place?r.x.agent:'')+'</td><td class="name">'+(r.x.maint?'<b style="color:var(--bad)">🔧 </b>':r.x.cat==='nett'?'🧽 ':r.x.cat==='pap'?'📄 ':r.x.prog?'📌 ':'')+esc(r.x.nom)+(r.x.de?'<small> (reporté du '+dfr(r.x.de)+')</small>':'')+'</td><td>'+(st==='rep'?'Reporté au '+dfr(r.x.rep):lib[st]+(retard?' · <b style="color:var(--bad)">en retard</b>':''))+'</td><td>'+(st==='rep'?'':'<button class="rf" data-i="'+i+'">'+(st==='fait'?'Annuler':'✓ Fait')+'</button>')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="note">Aucune intervention hors semaine type cette semaine.</td></tr>');
+  eTab.L=L;if(eRep)eRep.disabled=!(n.afaire+n.np);return n}
 function renderTravaux(){
   renderListeTravaux();
   if(!V.r0)V.r0=lundi(V.date);
-  const l0=V.r0,L=lignesTravaux(l0),auj=iso(new Date());
+  const l0=V.r0;
   $('rTitre').textContent='S'+String(numSem(l0)).padStart(2,'0')+' – Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear();
-  const n={fait:0,rep:0,np:0,afaire:0},m={fait:0,reste:0};
-  L.forEach(r=>{const st=statut(r);n[st]++;const d=r.place?r.x.e-r.x.s:(+r.x.duree||0);if(st==='fait')m.fait+=d;else if(st!=='rep')m.reste+=d});
-  $('rStats').innerHTML=[['Prévus',L.length,''],['Faits',n.fait,dur(m.fait)],['Restants',n.afaire+n.np,dur(m.reste)],['Reportés',n.rep,'']].map(x=>'<div><b>'+x[1]+'</b>'+x[0]+(x[2]?'<small> · '+x[2]+'</small>':'')+'</div>').join('');
-  const lib={fait:'✓ Fait',rep:'Reporté',np:'Non placé',afaire:'À faire'};
-  $('rt').innerHTML='<tr><th>Jour</th><th>Heure</th><th>Agent</th><th>Travaux</th><th>État</th><th></th></tr>'+(L.length?L.map((r,i)=>{const st=statut(r),retard=st==='afaire'&&r.s<auj;
-    return '<tr class="st-'+st+'"><td><a href="#jour" data-go="'+r.s+'">'+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+'</a></td><td>'+(r.place?fmt(r.x.s)+'–'+fmt(r.x.e):'')+'</td><td>'+esc(r.place?r.x.agent:'')+'</td><td class="name">'+(r.x.maint?'<b style="color:var(--bad)">🔧 </b>':'')+esc(r.x.nom)+(r.x.de?'<small> (reporté du '+dfr(r.x.de)+')</small>':'')+'</td><td>'+(st==='rep'?'Reporté au '+dfr(r.x.rep):lib[st]+(retard?' · en retard':''))+'</td><td>'+(st==='rep'?'':'<button class="rf" data-i="'+i+'">'+(r.x.fait?'Annuler':'Fait')+'</button>')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="note">Aucun travaux cette semaine. Pose des blocs de travaux dans la vue Jour ou Semaine.</td></tr>');
-  $('rt').L=L;
-  $('rRep').disabled=!(n.afaire+n.np)}
+  recapSemaine(l0,$('rStats'),$('rt'),$('rRep'))}
 function basculerFait(r){
   modifierDate(r.s,d=>{const arr=r.place?d.items:d.unplaced,x=arr.find(y=>y.id===r.x.id);if(x){x.fait=!x.fait;if(x.fait&&!x.prog)x.trav=true}})}
-function reporter(){
-  const l0=V.r0,L=lignesTravaux(l0).filter(r=>{const st=statut(r);return st==='afaire'||st==='np'});
+function reporter(l0){
+  l0=l0||V.r0;const L=lignesTravaux(l0).filter(r=>{const st=statut(r);return st==='afaire'||st==='np'});
   if(!L.length)return;
   const parts=[],vus=new Set(),D={};
   const jour=s=>{if(!vus.has(s)){vus.add(s);parts.push({s,avant:S.days[s]?clone(S.days[s]):null});D[s]=jourData(s)}return D[s]};
@@ -1566,7 +1574,9 @@ $('hUndo').onclick=()=>annuler('hebdo');
 $('hImp').onclick=()=>{const l0=V.h0||lundi(V.date);faireLePdf('Planning_semaine_'+l0+'.pdf',doc=>{for(let i=0;i<7;i++){if(i)doc.addPage();pageJourGrille(doc,addD(l0,i))}})};
 $('rPrev').onclick=()=>{V.r0=addD(V.r0||lundi(V.date),-7);renderTravaux()};$('rNext').onclick=()=>{V.r0=addD(V.r0||lundi(V.date),7);renderTravaux()};
 $('rt').addEventListener('click',e=>{const b=e.target.closest('.rf');if(b){const r=$('rt').L[+b.dataset.i];if(r)basculerFait(r)}});
-$('rRep').onclick=e=>confirmer(e.target,reporter,'Reporter les restants à la semaine suivante');
+$('ht').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();V.date=g.dataset.go;location.hash='jour';return}const b=e.target.closest('.rf');if(b){const r=$('ht').L[+b.dataset.i];if(r)basculerFait(r)}});
+$('hRep').onclick=e=>confirmer(e.target,()=>reporter(V.h0||lundi(V.date)),'Reporter les restants à la semaine suivante');
+$('rRep').onclick=e=>confirmer(e.target,()=>reporter(V.r0),'Reporter les restants à la semaine suivante');
 $('rUndo').onclick=()=>annuler('travaux');
 $('rCopie').onclick=()=>{const L=lignesTravaux(V.r0||lundi(V.date));const t='Travaux – '+$('rTitre').textContent+'\n'+L.map(r=>{const st=statut(r);return '- '+JOURS[wd(r.s)]+' '+toD(r.s).getDate()+' '+(r.place?fmt(r.x.s)+' '+r.x.agent+' ':'')+': '+r.x.nom+' → '+({fait:'fait',rep:'reporté',np:'non placé',afaire:'à faire'}[st])}).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Récap copié'),()=>toast('Copie refusée'))};
 
