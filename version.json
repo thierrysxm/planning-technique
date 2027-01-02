@@ -1,1 +1,1 @@
-{"version":"2027-01-02.59","fichiers":["index.html","api.php"],"notes":"Réglages : heures par semaine de référence (35h00 par défaut) pour le calcul de l écart."}
+{"version":"2027-01-02.60","fichiers":["index.html","api.php"],"notes":"Horaires : colonne Moyenne par semaine sur le cycle de 4 semaines dans les 5 tableaux."}

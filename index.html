@@ -298,7 +298,7 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
-#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
+#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
 body.apercu #moiF,body.apercu #moiFT,body.apercu #calPer,body.apercu #moiDem .mz{display:none!important}
 #moiVoir{font:inherit;font-weight:700;min-height:40px}
 body.vuemns .siga{display:none!important}body.vuemns #v-signal::before{content:'👁 Aperçu : voici ce que voient les MNS.';display:block;background:#eef5fb;border-radius:8px;padding:8px 10px;margin-bottom:8px}
@@ -1396,13 +1396,16 @@ function supprimerBloc(){
 
 /* ---------- semaine type des horaires (par ligne) ---------- */
 function nomLigne(l){if(l!=='E')return LNOM[l];const f=S.config.agents.find(a=>a.s1==='E');return f&&f.nom?f.nom:'Entretien'}
+const DIMREF='2027-01-10';   // un dimanche, pour appliquer la majoration dans le tableau type
+function totLigneType(l){let t=0;for(let i=0;i<7;i++){const g=postesJ(S.config,l,i);if(g)t+=hCompte(S.config,i===6?DIMREF:'2027-01-04',travail(g))}return t}
 function renderLignes(){
-  let h='<tr><th class="name">Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th></tr>';
-  LIGNES.forEach(l=>{let tot=0;
+  const rot=ROT.reduce((x,l)=>x+totLigneType(l),0)/ROT.length;
+  let h='<tr><th class="name">Ligne</th>'+JOURS.map(j=>'<th>'+j+'</th>').join('')+'<th>Total</th><th class="moyc">Moyenne / sem.<br><small>cycle de 4 sem.</small></th></tr>';
+  LIGNES.forEach(l=>{let tot=0;const moy=ROT.includes(l)?rot:totLigneType(l);
     h+='<tr><td class="name">'+esc(nomLigne(l))+'</td>'+JOURS.map((j,i)=>{const g=postesJ(S.config,l,i);
       if(!g)return '<td class="r" data-hl="'+l+'" data-hj="'+i+'">Repos</td>';
       const T=travail(g);tot+=T;
-      return '<td class="'+(g[0][0]<720?'m':'a')+'" data-hl="'+l+'" data-hj="'+i+'">'+(g.length>1?g.map(x=>fmt(x[0])+'–'+fmt(x[1])).join('<br>'):fmt(g[0][0])+'<br>'+fmt(g[0][1]))+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
+      return '<td class="'+(g[0][0]<720?'m':'a')+'" data-hl="'+l+'" data-hj="'+i+'">'+(g.length>1?g.map(x=>fmt(x[0])+'–'+fmt(x[1])).join('<br>'):fmt(g[0][0])+'<br>'+fmt(g[0][1]))+'<small>'+dur(T)+'</small></td>'}).join('')+'<td><b>'+dur(tot)+'</b></td><td class="moyc"><b>'+dur(Math.round(moy))+'</b>'+(ROT.includes(l)?'<small>4 lignes ÷ 4</small>':'')+'</td></tr>'});
   $('lignesT').innerHTML=h}
 function pageLignes(doc){
   const COL={m:[198,235,189],a:[255,233,163],r:[246,180,173]};
@@ -1443,25 +1446,29 @@ function celluleLigne(l,s){
 function renderSemaine(){
   renderLignes();
   if(!V.w0)V.w0=lundi(V.date);
+  const MC=moyennesCycle(V.w0);
   let h='';
   for(let w=0;w<4;w++){
     const l0=addD(V.w0,w*7),jours=[0,1,2,3,4,5,6].map(i=>addD(l0,i)),p0=plan(l0);
-    h+='<div class="scroll"><table class="wk"><caption><b class="sn">S'+String(numSem(l0)).padStart(2,'0')+'</b> Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear()+' · semaine '+cycleSem(S.config,l0)+' du cycle</caption><tr><th class="name">Ligne</th>'+jours.map(s=>'<th><a href="#jour" data-go="'+s+'">'+JOURS[wd(s)]+' '+toD(s).getDate()+'</a></th>').join('')+'<th>Total</th></tr>';
+    h+='<div class="scroll"><table class="wk"><caption><b class="sn">S'+String(numSem(l0)).padStart(2,'0')+'</b> Semaine du '+toD(l0).getDate()+' '+MOIS[toD(l0).getMonth()]+' '+toD(l0).getFullYear()+' · semaine '+cycleSem(S.config,l0)+' du cycle</caption><tr><th class="name">Ligne</th>'+jours.map(s=>'<th><a href="#jour" data-go="'+s+'">'+JOURS[wd(s)]+' '+toD(s).getDate()+'</a></th>').join('')+'<th>Total</th><th class="moyc">Moyenne / sem.<br><small>cycle de 4 sem.</small></th></tr>';
     LIGNES.forEach(l=>{
       const tit=p0.agents.find(a=>a.base===l);let tot=0;
       h+='<tr><td class="name"><span style="font-size:18px">'+esc(tit?tit.nom:'—')+'</span><br><small style="color:var(--mute);font-weight:400">'+(l==='E'?'Entretien':LNOM[l])+'</small></td>'+jours.map(s=>{const c=celluleLigne(l,s);tot+=hCompte(S.config,s,c.T||0);
         const main=c.seg&&c.seg.length===1?fmt(c.seg[0][0])+'<br>'+fmt(c.seg[0][1]):esc(c.t[0]).replace(/ \/ /g,'<br>');
-        return '<td class="'+c.k+'" data-hl="'+l+'" data-hj="'+wd(s)+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(hCompte(S.config,s,c.T)>c.T?' → '+dur(hCompte(S.config,s,c.T)):'')+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td></tr>'});
+        return '<td class="'+c.k+'" data-hl="'+l+'" data-hj="'+wd(s)+'"'+(c.warn?' style="outline:2px solid var(--bad);outline-offset:-2px"':'')+'>'+main+(c.T?'<small>'+dur(c.T)+(hCompte(S.config,s,c.T)>c.T?' → '+dur(hCompte(S.config,s,c.T)):'')+(c.t[1]?' · '+esc(c.t[1]):'')+'</small>':(c.t[1]?'<small>'+esc(c.t[1])+'</small>':''))+'</td>'}).join('')+'<td><b>'+dur(tot)+'</b></td><td class="moyc">'+(tit&&MC[tit.nom]!=null?'<b>'+dur(Math.round(MC[tit.nom].moy))+'</b><small>'+esc(tit.nom)+'</small>':'')+'</td></tr>'});
     h+='</table></div>'}
   $('semaines').innerHTML=h;recap4sem()}
+function moyennesCycle(l0){const R={};const W=[0,1,2,3].map(w=>addD(l0,w*7));
+  S.config.agents.filter(a=>a.nom).forEach(ag=>{let tot=0,abs=0,fer=0;const sem=W.map(l=>{let t=0;for(let i=0;i<7;i++){const s=addD(l,i),a=plan(s).agents.find(x=>x.nom===ag.nom);if(!a)continue;
+    if(a.ferie&&poste(S.config,a.base,s))fer++;else if(a.absent)abs++;else if(a.segs)t+=hCompte(S.config,s,travail(a.segs))}tot+=t;return t});R[ag.nom]={sem,tot,abs,fer,moy:tot/4}});return R}
 function refHeures(){const v=+S.config.heuresSem;return Math.round((isFinite(v)&&v>0?v:35)*60)}
 /* moyenne des heures par agent sur les 4 semaines affichées (un cycle complet de rotation) */
 function recap4sem(){
   const l0=V.w0,ref=refHeures(),ags=S.config.agents.filter(a=>a.nom);
   const W=[0,1,2,3].map(w=>addD(l0,w*7));
   let h='<tr><th class="name">Agent</th>'+W.map(s=>'<th>S'+String(numSem(s)).padStart(2,'0')+'</th>').join('')+'<th>Total 4 sem.</th><th>Moyenne / semaine</th><th>Écart à '+dur(ref)+'</th></tr>';
-  ags.forEach(ag=>{let tot=0,abs=0,fer=0;const sem=W.map(l=>{let t=0;for(let i=0;i<7;i++){const s=addD(l,i),a=plan(s).agents.find(x=>x.nom===ag.nom);if(!a)continue;
-      if(a.ferie&&poste(S.config,a.base,s))fer++;else if(a.absent)abs++;else if(a.segs)t+=hCompte(S.config,s,travail(a.segs))}tot+=t;return t});
+  const MC=moyennesCycle(l0);
+  ags.forEach(ag=>{const {sem,tot,abs,fer}=MC[ag.nom];
     const moy=tot/4,ec=moy-ref;
     h+='<tr><td class="name">'+esc(ag.nom)+((abs||fer)?'<br><small style="color:var(--mute);font-weight:400">'+[abs?abs+' j d’absence':'',fer?fer+' j férié'+(fer>1?'s':''):''].filter(Boolean).join(' · ')+'</small>':'')+'</td>'+sem.map(t=>'<td>'+dur(t)+'</td>').join('')+'<td>'+dur(tot)+'</td><td><b>'+dur(Math.round(moy))+'</b></td><td class="'+(Math.abs(ec)<15?'':ec>0?'ecp':'ecm')+'">'+(Math.abs(ec)<1?'=':(ec>0?'+':'−')+dur(Math.round(Math.abs(ec))))+'</td></tr>'});
   $('recap4').innerHTML=h;
