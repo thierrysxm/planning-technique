@@ -81,7 +81,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <div id="navG" role="tablist" aria-label="Rubriques"></div>
 <nav id="nav">
-<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan" class="dir">Semaine</a><a href="#semaine" class="noag dir" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag dir" data-g="trav">Travaux</a><a href="#programme" class="noag dir" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#moi" class="noag" data-g="equipe">Espaces des agents</a><a href="#bord" class="noag dir" data-g="bord">Tableau de bord</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan" class="dir">Semaine</a><a href="#semaine" class="noag dir" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag dir" data-g="trav">Travaux</a><a href="#programme" class="noag dir" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#moi" class="noag" data-g="equipe">Espaces des agents</a><a href="#bord" class="noag dir" data-g="bord">Consommation</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
 </nav>
 </header>
 <main>
@@ -239,7 +239,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 .ro #rRep,.ro #rUndo,.ro .rf{display:none}
 </style>
 <section id="v-bord" hidden>
-<div class="bar bdtop"><strong style="font-size:20px">Tableau de bord du centre</strong><span class="sp"></span>
+<div class="bar bdtop"><strong style="font-size:20px">Consommation du centre</strong><span class="sp"></span>
 <label>Année <select id="bdAn"></select></label><label>Mois <select id="bdMois"></select></label><span id="bdDates" hidden><label>du <input type="date" id="bdDu"></label> <label>au <input type="date" id="bdAu"></label></span>
 <button id="bdRel">↻ Relire les relevés</button><button id="bdImp">Imprimer</button></div>
 <div class="jchips" id="bdOng"><button data-o="bord">Tableau de bord</button><button data-o="synth">Synthèse mensuelle</button><button data-o="prod">Produits, stocks et budget</button><button data-o="graph">Graphiques</button></div>
@@ -1616,7 +1616,7 @@ $('swX').onclick=()=>$('swDlg').close();
 $('swVoir').onclick=()=>{const l0=$('swDlg').dataset.l0;$('swDlg').close();V.h0=l0;V.date=l0;location.hash='hebdo';render()};
 
 /* menu en rubriques : une ligne de rubriques, puis les onglets de la rubrique ouverte */
-const RUBR=[['plan','📅 Planning'],['trav','🔧 Travaux'],['equipe','👥 Équipe'],['bord','📊 Tableau de bord'],['regl','⚙️ Réglages']];
+const RUBR=[['plan','📅 Planning'],['trav','🔧 Travaux'],['equipe','👥 Équipe'],['bord','📊 Consommation'],['regl','⚙️ Réglages']];
 const dernierDe={};
 function menuRubriques(){const r=document.body.dataset.role,grp=r!=='agent'&&r!=='mns';document.body.classList.toggle('grp',grp);if(!grp)return;
   const cur=document.querySelector('#nav a[data-g][href="#'+V.view+'"]'),g=cur&&cur.dataset.g||'plan';dernierDe[g]=V.view;
@@ -2280,7 +2280,7 @@ async function connecterServeur(){
   document.body.classList.toggle('ro',ROLE!=='modif');
   etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
-  if(ROLE==='direction'){const h=document.querySelector('header h1');h.textContent='Centre aquatique';const sp=document.createElement('span');sp.textContent=' – '+(S.moi||'Direction');sp.style.fontWeight='600';h.appendChild(sp);const st=document.querySelector('header h1+p');if(st)st.textContent='Direction · consultation';document.title='Centre aquatique – '+(S.moi||'Direction')}
+  if(ROLE==='direction'){const lh=document.querySelector('#nav a[href="#hebdo"]'),ls=document.querySelector('#nav a[href="#semaine"]');if(lh&&ls)lh.before(ls);const h=document.querySelector('header h1');h.textContent='Centre aquatique';const sp=document.createElement('span');sp.textContent=' – '+(S.moi||'Direction');sp.style.fontWeight='600';h.appendChild(sp);const st=document.querySelector('header h1+p');if(st)st.textContent='Direction · consultation';document.title='Centre aquatique – '+(S.moi||'Direction')}
   if(ROLE==='mns'){document.title='Signalements techniques';document.querySelector('header h1').firstChild.textContent='Signalements techniques ';const st=document.querySelector('header h1+p');if(st)st.textContent='Centre aquatique · maîtres-nageurs'}
   const diato=()=>ROLE==='mns'?Promise.resolve():api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
   try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif'){comptes();migrations()}}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
