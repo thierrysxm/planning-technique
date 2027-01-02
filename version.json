@@ -1,1 +1,1 @@
-{"version":"2027-01-02.50","fichiers":["index.html","api.php"],"notes":"Menu rangé en 5 rubriques (Planning, Travaux, Équipe, Tableau de bord, Réglages) avec pastilles pour les demandes et signalements en attente."}
+{"version":"2027-01-02.51","fichiers":["index.html","api.php"],"notes":"Blocs étirables : tirer le bord haut ou bas d un bloc change son heure de début ou de fin (par 5 min)."}
