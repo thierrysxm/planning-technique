@@ -1,1 +1,1 @@
-{"version":"2027-01-02.58","fichiers":["index.html","api.php"],"notes":"Horaires : moyenne des heures par agent sur les 4 semaines affichées, avec l écart à 35 h."}
+{"version":"2027-01-02.59","fichiers":["index.html","api.php"],"notes":"Réglages : heures par semaine de référence (35h00 par défaut) pour le calcul de l écart."}
