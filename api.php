@@ -138,6 +138,8 @@ switch ($action) {
                 if (password_verify($mdp, $c['hash'])) {
                     // les comptes « mns:Nom » sont ceux des maîtres-nageurs (onglet Signalements seulement)
                     if (strncmp($c['agent'], 'mns:', 4) === 0) { $nouveau = 'mns'; $agent = substr($c['agent'], 4); }
+                    // les comptes « dir:Nom » sont ceux de la direction (lecture seule : tableau de bord, horaires, semaine, travaux)
+                    elseif (strncmp($c['agent'], 'dir:', 4) === 0) { $nouveau = 'direction'; $agent = substr($c['agent'], 4); }
                     else { $nouveau = 'agent'; $agent = $c['agent']; }
                     break;
                 }
@@ -181,6 +183,7 @@ switch ($action) {
             // un MNS ne reçoit que les signalements
             // « vus » : ce que chaque agent a déjà vu de son planning ; un agent ne reçoit que le sien
             if ($r['coll'] === 'vus' && ($role !== 'agent' || $r['id'] !== 'v_' . md5((string)$moi))) continue;
+            if ($role === 'direction' && in_array($r['coll'], ['demandes', 'vus'], true)) continue;
             if ($role === 'mns' && $r['coll'] === 'config') { $res[] = ['c' => 'config', 'id' => $r['id'], 'd' => ['mns' => $d['mns'] ?? []]]; continue; }
             if ($role === 'mns' && $r['coll'] !== 'signalements') continue;
             $res[] = ['c' => $r['coll'], 'id' => $r['id'], 'd' => $d];
@@ -269,7 +272,7 @@ switch ($action) {
 
     case 'bord':
         // Tableau de bord : tous les relevés de conso, ses paramètres et ses prix (lecture seule, jamais d'écriture dans conso)
-        if (!in_array($role, ['modif', 'lecture'], true)) sortie(['erreur' => 'non autorisé'], 403);
+        if (!in_array($role, ['modif', 'lecture', 'direction'], true)) sortie(['erreur' => 'non autorisé'], 403);
         $fichier = consoFichier($cfg);
         if (!$fichier) sortie(['erreur' => 'relevés introuvables']);
         try {
@@ -313,6 +316,18 @@ switch ($action) {
     case 'ecrire':
     case 'suppr':
         if ($methode !== 'POST') sortie(['erreur' => 'méthode'], 405);
+        // la direction ne peut changer que les horaires du planning type : le reste de la configuration est conservé tel quel
+        if ($role === 'direction' && $action === 'ecrire' && ($corps['c'] ?? '') === 'config' && ($corps['id'] ?? '') === 'main'
+            && isset($corps['d']['horaires']) && is_array($corps['d']['horaires'])) {
+            $st = $pdo->prepare('SELECT data FROM planning_docs WHERE coll = ? AND id = ?');
+            $st->execute(['config', 'main']);
+            $actuel = json_decode((string)$st->fetchColumn(), true);
+            if (!is_array($actuel)) sortie(['erreur' => 'configuration absente'], 400);
+            $actuel['horaires'] = $corps['d']['horaires'];
+            $pdo->prepare('REPLACE INTO planning_docs (coll, id, data) VALUES (?, ?, ?)')
+                ->execute(['config', 'main', json_encode($actuel, JSON_UNESCAPED_UNICODE)]);
+            sortie(['ok' => true]);
+        }
         if ($role !== 'modif') sortie(['erreur' => 'lecture seule'], 403);
         $c = (string)($corps['c'] ?? '');
         $id = (string)($corps['id'] ?? '');

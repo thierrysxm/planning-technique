@@ -81,7 +81,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 <p>Centre aquatique · 4 lignes en rotation + entretien</p>
 <div id="navG" role="tablist" aria-label="Rubriques"></div>
 <nav id="nav">
-<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan">Semaine</a><a href="#semaine" class="noag" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag" data-g="trav">Travaux</a><a href="#programme" class="noag" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#moi" class="noag" data-g="equipe">Espaces des agents</a><a href="#bord" class="noag" data-g="bord">Tableau de bord</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
+<a href="#moi" class="ag">Mon espace</a><a href="#signal" data-g="trav">Signalements</a><a href="#jour" data-g="plan">Jour</a><a href="#hebdo" data-g="plan" class="dir">Semaine</a><a href="#semaine" class="noag dir" data-g="plan">Horaires</a><a href="#type" class="noag" data-g="plan">Semaine type</a><a href="#travaux" class="noag dir" data-g="trav">Travaux</a><a href="#programme" class="noag dir" data-g="trav">Programmé</a><a href="#absences" class="noag" data-g="equipe">Congés</a><a href="#demandes" class="adm" data-g="equipe">Demandes</a><a href="#heures" class="noag" data-g="equipe">Heures</a><a href="#moi" class="noag" data-g="equipe">Espaces des agents</a><a href="#bord" class="noag dir" data-g="bord">Tableau de bord</a><a href="#taches" class="noag" data-g="regl">Tâches</a><a href="#reglages" class="noag" data-g="regl">Réglages</a>
 </nav>
 </header>
 <main>
@@ -298,12 +298,14 @@ body[data-role=agent] .noag{display:none!important}
 #cal .clic{cursor:pointer}#cal .clic:hover{outline:2px solid var(--aquab)}#cal em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#7a4a00}
 #cal .m{background:var(--matin)}#cal .a{background:var(--aprem)}#cal .r{background:var(--repos)}#cal .hors{opacity:.35}#cal .auj{outline:3px solid var(--deep)}
 #calProch{display:none}
-#cal .cd .hh{display:block}body:not(.ro) td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.moial{background:#fff3e0;border:3px solid #f57c00;border-radius:12px;padding:12px 14px;margin:0 0 14px;animation:alpul 1.6s ease-in-out 3}
+#cal .cd .hh{display:block}body:not(.ro) td[data-hl],body[data-role=direction] td[data-hl]{cursor:pointer}body:not(.ro) td[data-hl]:hover,body[data-role=direction] td[data-hl]:hover{box-shadow:inset 0 0 0 2px var(--deep)}#hzS2[hidden],#hzH[hidden]{display:none}#recap4 td,#recap4 th{text-align:center;font-variant-numeric:tabular-nums}#recap4 td.name{text-align:left}#recap4 .ecp{color:#b3261e;font-weight:700}#recap4 .ecm{color:#1d4f9c;font-weight:700}.moyc{background:#eef5fb!important;text-align:center;min-width:118px}.moyc .mcm{display:block;font-weight:700;margin-top:4px;color:#8a5a00}.moyc small{display:block;color:var(--mute);font-weight:400;font-size:11px}.moial{background:#fff3e0;border:3px solid #f57c00;border-radius:12px;padding:12px 14px;margin:0 0 14px;animation:alpul 1.6s ease-in-out 3}
 .moial[hidden]{display:none}.moial .alh{font-size:19px;font-weight:800;color:#b34700}.moial .alh span{font-weight:600;font-size:15px}
 .moial ul{margin:8px 0 10px;padding-left:20px}.moial li{margin:3px 0}.moial s{color:var(--mute)}.moial button{min-height:44px;font-size:16px}
 @keyframes alpul{50%{box-shadow:0 0 0 6px rgba(245,124,0,.25)}}
 #cal .cd.chg,#calProch .pj.chg{outline:3px solid #f57c00;outline-offset:-3px}#calProch .pj.chg .pjd::after{content:' ⚠';color:#b34700}#cal .cd.chg::after{content:'⚠';position:absolute;top:2px;right:4px;font-size:13px}#cal .cd{position:relative}
 #nav a[href="#moi"].ag{font-weight:700}
+body[data-role=direction] #nav a:not(.dir){display:none!important}#navG button[hidden]{display:none}
+.ro .rf,.ro #hRep,.ro #rRep,.ro [data-wok],.ro [data-wko],.ro [data-wdel],.ro [data-wpl],.ro #pF,.ro #bdRel{display:none!important}
 .apnote{display:none}body.apercu .apnote{display:block;background:#eef5fb;border-radius:8px;padding:8px 10px}
 body.apercu #moiF,body.apercu #moiFT,body.apercu #calPer,body.apercu #moiDem .mz{display:none!important}
 #moiVoir{font:inherit;font-weight:700;min-height:40px}
@@ -474,7 +476,7 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <section id="v-programme" hidden>
 <h2>Tâches programmées à une date</h2>
 <p class="note">Pour « Qui », écris un prénom ou une ligne (L3), ou plusieurs séparés par « + » (L3 + L4). « Remplace » retire ce jour-là la tâche habituelle choisie.</p>
-<div class="bar">
+<div class="bar" id="pF">
 <input type="date" id="pDate" aria-label="Date">
 <input type="text" id="pNom" placeholder="Tâche" list="dlT">
 <input type="text" id="pQui" placeholder="Qui (L3 + L4)" list="dlQ" style="width:140px">
@@ -504,7 +506,9 @@ tr.dm-validee td{color:var(--mute)}tr.dm-refusee td{color:var(--mute);text-decor
 <textarea id="cMnsN" rows="6" style="width:100%;max-width:360px;font:inherit" placeholder="Julie Martin&#10;Paul Durand"></textarea><br><button class="main" id="cMnsOk">Enregistrer les noms</button></div>
 <div class="adm"><h3>Comptes des agents</h3><p class="note">Chaque agent se connecte avec son propre mot de passe (6 caractères minimum, différent des autres) : il voit le planning et « Mon espace » (demandes de congés, ses heures).</p><div class="scroll"><table class="tt" id="cComptes"></table></div>
 <h3>Comptes des MNS</h3><p class="note">Les maîtres-nageurs ne voient que l’onglet Signalements : ils y déclarent les problèmes techniques et suivent leur réparation. Un compte peut être partagé (ex. « MNS ») : chacun indique son nom dans le formulaire.</p>
-<div class="scroll"><table class="tt" id="cMns"></table></div></div>
+<div class="scroll"><table class="tt" id="cMns"></table></div>
+<h3>Compte de la direction</h3><p class="note">Consultation seule : tableau de bord, horaires (planning type et 4 semaines), semaine, travaux et tâches programmées. Aucune modification possible.</p>
+<div class="scroll"><table class="tt" id="cDir"></table></div></div>
 <div class="bar" style="margin-top:12px"><button class="main" id="cSave">Enregistrer les réglages</button></div>
 </section>
 </main>
@@ -1509,7 +1513,7 @@ function recap4sem(){
 
 /* ---------- horaire type d'une ligne : clic sur une case (enregistré pour toutes les semaines) ---------- */
 const JLONG=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
-function ouvrirHoraire(l,j){if(document.body.classList.contains('ro'))return;
+function ouvrirHoraire(l,j){if(document.body.classList.contains('ro')&&document.body.dataset.role!=='direction')return;
   const g=postesJ(S.config,l,j)||[],v=x=>x==null?'':tm(x);
   $('hzTitre').textContent=nomLigne(l)+' · '+JLONG[j];
   $('hzRepos').checked=!g.length;$('hzD1').value=v(g[0]&&g[0][0]);$('hzF1').value=v(g[0]&&g[0][1]);
@@ -1612,7 +1616,7 @@ const dernierDe={};
 function menuRubriques(){const r=document.body.dataset.role,grp=r!=='agent'&&r!=='mns';document.body.classList.toggle('grp',grp);if(!grp)return;
   const cur=document.querySelector('#nav a[data-g][href="#'+V.view+'"]'),g=cur&&cur.dataset.g||'plan';dernierDe[g]=V.view;
   if(!$('navG').children.length)$('navG').innerHTML=RUBR.map(([k,l])=>'<button type="button" role="tab" data-rub="'+k+'">'+l+'<span class="nb" hidden></span></button>').join('');
-  $('navG').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.rub===g));
+  $('navG').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.rub===g);b.hidden=![...document.querySelectorAll('#nav a[data-g="'+b.dataset.rub+'"]')].some(lienPermis)});
   const L=[...document.querySelectorAll('#nav a')];L.forEach(a=>a.classList.toggle('hg',a.dataset.g!==g));
   $('nav').classList.toggle('seul',L.filter(a=>a.dataset.g===g&&lienPermis(a)).length<2)}
 function lienPermis(a){const h=a.classList.contains('hg');if(h)a.classList.remove('hg');const ok=getComputedStyle(a).display!=='none';if(h)a.classList.add('hg');return ok}
@@ -1636,6 +1640,7 @@ function render(force){
   window.claude?.hot?.snapshot?.(()=>({aimant:V.aimant,view:V.view,date:V.date,liste:V.liste,ppm:V.ppm,tj:V.tj,tsem:V.tsem}))}
 function vueAutorisee(v){const r=document.body.dataset.role;
   if(r==='mns')return 'signal';
+  if(r==='direction')return ['bord','semaine','hebdo','travaux','programme'].includes(v)?v:'bord';
   if(r==='agent')return ['moi','jour','hebdo','signal'].includes(v)?v:'moi';
   if(v==='demandes'&&r!=='modif')return 'jour';return v}
 function route(){const h=location.hash.slice(1),avant=V.view;if(VUES.includes(h))V.view=h;
@@ -2270,6 +2275,7 @@ async function connecterServeur(){
   document.body.classList.toggle('ro',ROLE!=='modif');
   etat(ROLE==='modif'?'Chargement…':ROLE==='agent'?'':'Accès en lecture seule.');
   const d=creerDb();abonner(d);
+  if(ROLE==='direction'){const h=document.querySelector('header h1');h.textContent='Centre aquatique';const sp=document.createElement('span');sp.textContent=' – '+(S.moi||'Direction');sp.style.fontWeight='600';h.appendChild(sp);const st=document.querySelector('header h1+p');if(st)st.textContent='Direction · consultation';document.title='Centre aquatique – '+(S.moi||'Direction')}
   if(ROLE==='mns'){document.title='Signalements techniques';document.querySelector('header h1').firstChild.textContent='Signalements techniques ';const st=document.querySelector('header h1+p');if(st)st.textContent='Centre aquatique · maîtres-nageurs'}
   const diato=()=>ROLE==='mns'?Promise.resolve():api('diatomee').then(r=>{S.diato=r&&r.filtres?r:null;S.diatoErr=r&&r.erreur?r.erreur:'';inval();render()}).catch(()=>{});diato();setInterval(diato,300000);
   try{await d.charger(true);etat(ROLE==='lecture'?'Accès en lecture seule.':'');if(ROLE==='modif'){comptes();migrations()}}catch(x){etat('Chargement impossible ('+(x.code||'erreur')+').')}
@@ -2303,16 +2309,19 @@ $('quitter').onclick=async()=>{try{await api('logout',{})}catch(e){}history.repl
 /* comptes des agents (Réglages) et demandes envoyées par un agent */
 async function comptes(){
   let L=[];try{L=(await api('comptes')).agents||[]}catch(e){return}
-  const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom),M=L.filter(x=>x.startsWith('mns:'));
+  const ags=S.config.agents.filter(a=>a.nom).map(a=>a.nom),M=L.filter(x=>x.startsWith('mns:')),Dr=L.filter(x=>x.startsWith('dir:'));
+  $('cDir').innerHTML='<tr><th>Compte direction</th><th>Nouveau mot de passe</th><th></th></tr>'+Dr.map(n=>'<tr data-ag="'+esc(n)+'"><td class="name">'+esc(n.slice(4))+' <small>✓ actif</small></td><td><input type="text" class="cp" autocomplete="off" style="width:180px" aria-label="Mot de passe"></td><td><button class="main cs">Enregistrer</button> <button class="del cx">Supprimer</button></td></tr>').join('')+
+    '<tr data-new="1"><td><input type="text" class="cn" maxlength="60" placeholder="Prénom Nom" style="width:200px"></td><td><input type="text" class="cp" autocomplete="off" style="width:180px" placeholder="Mot de passe"></td><td><button class="main cs">Créer le compte</button></td></tr>';
   $('cMns').innerHTML='<tr><th>Compte MNS</th><th>Nouveau mot de passe</th><th></th></tr>'+M.map(n=>'<tr data-ag="'+esc(n)+'"><td class="name">'+esc(n.slice(4))+' <small>✓ actif</small></td><td><input type="text" class="cp" autocomplete="off" style="width:180px" aria-label="Mot de passe"></td><td><button class="main cs">Enregistrer</button> <button class="del cx">Supprimer</button></td></tr>').join('')+
     '<tr data-new="1"><td><input type="text" class="cn" maxlength="60" placeholder="Nom du compte (ex. MNS)" style="width:180px"></td><td><input type="text" class="cp" autocomplete="off" style="width:180px" placeholder="Mot de passe"></td><td><button class="main cs">Créer le compte</button></td></tr>';
   $('cComptes').innerHTML='<tr><th>Agent</th><th>Compte</th><th>Nouveau mot de passe</th><th></th></tr>'+ags.map(n=>'<tr data-ag="'+esc(n)+'"><td class="name">'+esc(n)+'</td><td>'+(L.includes(n)?'✓ actif':'aucun')+'</td><td><input type="text" class="cp" autocomplete="off" style="width:180px" aria-label="Mot de passe de '+esc(n)+'"></td><td><button class="main cs">Enregistrer</button> '+(L.includes(n)?'<button class="del cx">Supprimer</button>':'')+'</td></tr>').join('')}
-$('cMns').addEventListener('click',async e=>{const tr=e.target.closest('tr');if(!tr||!e.target.classList.contains('cs')&&!e.target.classList.contains('cx'))return;
-  const ag=tr.dataset.new?'mns:'+tr.querySelector('.cn').value.trim():tr.dataset.ag;
-  if(ag==='mns:'){toast('Indique le nom du compte');return}
+const gererCompte=pre=>async e=>{const tr=e.target.closest('tr');if(!tr||!e.target.classList.contains('cs')&&!e.target.classList.contains('cx'))return;
+  const ag=tr.dataset.new?pre+tr.querySelector('.cn').value.trim():tr.dataset.ag;
+  if(ag===pre){toast('Indique le nom du compte');return}
   if(e.target.classList.contains('cx')){confirmer(e.target,async()=>{try{await api('compte',{agent:ag,mdp:''});toast('Compte supprimé');comptes()}catch(x){toast(x.code)}},'Supprimer');return}
   const m=tr.querySelector('.cp').value;if(!m){toast('Indique un mot de passe');return}
-  try{await api('compte',{agent:ag,mdp:m});toast('Compte '+ag.slice(4)+' enregistré');comptes()}catch(x){toast(x.code)}});
+  try{await api('compte',{agent:ag,mdp:m});toast('Compte '+ag.slice(4)+' enregistré');comptes()}catch(x){toast(x.code)}};
+$('cMns').addEventListener('click',gererCompte('mns:'));$('cDir').addEventListener('click',gererCompte('dir:'));
 $('cComptes').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-ag]');if(!tr)return;const ag=tr.dataset.ag;
   if(e.target.classList.contains('cs')){const m=tr.querySelector('.cp').value;if(!m){toast('Indique un mot de passe');return}
     try{await api('compte',{agent:ag,mdp:m});toast('Compte de '+ag+' enregistré');comptes()}catch(x){toast(x.code)}}

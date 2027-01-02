@@ -1,1 +1,1 @@
-{"version":"2027-01-02.68","fichiers":["index.html","api.php"],"notes":"Horaires : s ouvre toujours sur la semaine en cours."}
+{"version":"2027-01-02.69","fichiers":["index.html","api.php"],"notes":"Compte Direction : tableau de bord, horaires, semaine, travaux, tâches programmées en consultation ; modification des horaires du planning type. Se crée dans Réglages."}
