@@ -1,1 +1,1 @@
-{"version":"2027-01-02.69","fichiers":["index.html","api.php"],"notes":"Compte Direction : tableau de bord, horaires, semaine, travaux, tâches programmées en consultation ; modification des horaires du planning type. Se crée dans Réglages."}
+{"version":"2027-01-02.70","fichiers":["index.html"],"notes":"Colonne Blocs : Travaux à placer et Blocs se déplient au clic sur leur titre."}

@@ -129,7 +129,7 @@ h2{font-size:24px;margin:6px 0 10px;line-height:1.1}
 #pal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 #pal h3{margin:0 0 4px;font-size:16px}
 #palList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-@media(max-width:899px){#pal{order:-1}#palList{flex-direction:row;overflow-x:auto;padding-bottom:6px}#palList .pal{flex:none;width:170px}#palList .palh{flex:none;width:64px;margin:0;align-self:center;text-align:center;white-space:normal;line-height:1.25;font-size:10.5px;padding:4px 0;border-left:2px solid var(--line)}#palList .palh:first-child{border-left:0}}
+@media(max-width:899px){#pal{order:-1}#palList{flex-direction:row;overflow-x:auto;padding-bottom:6px}#palList .pal{flex:none;width:170px}#palList .palh{flex:none;width:auto;margin:0;align-self:stretch;white-space:nowrap;line-height:1.25;font-size:11px;padding:6px 10px}}
 .pal{background:var(--aqua);border:1px solid var(--aquab);border-left-width:5px;border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.25;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .pal.e{background:var(--ld13);border-color:#6b4fb3}
 .pal small{display:block;color:var(--mute)}
@@ -350,7 +350,7 @@ body[data-role=mns] #nav a:not([href="#signal"]){display:none}
 .sige{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.sige span{font-size:12.5px;padding:3px 8px;border-radius:999px;background:#eceff2;color:#7a8590}.sige span.ok{background:#dcf3d8;color:#1d5e29;font-weight:600}
 .siga{margin-top:6px}.siga label{display:flex;align-items:center;gap:6px;font-size:14px}
 .sgo{color:#8a5a00}#wt .wst-fait{opacity:.6}#wt .wst-np td:nth-child(4){color:var(--bad);font-weight:600}
-.palh{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px}
+.palh.pg{display:flex;align-items:center;gap:6px;width:100%;background:#f3f6f9;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;text-align:left;font-family:inherit}.palh.pg:hover{background:#e8eef4}.palh.pg.on{color:var(--deep)}.pgn{margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 7px;font-size:11px;color:var(--ink)}.palh{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px}
 @media(max-width:640px){.wform{grid-template-columns:1fr}#wMic{order:-1;min-height:48px;font-size:16px}.sigh{font-size:15px}}
 
 .calmode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff4d6;border:2px solid #e0a800;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-weight:600}
@@ -1270,7 +1270,12 @@ function renderPal(){
   const l=blocs().filter(t=>!q||t.nom.toLowerCase().includes(q));
   const mt=Object.entries(SPEC).map(([k,v])=>'<div class="pal '+v.cat+'" data-src="p" data-id="'+k+'">'+v.ico+' '+v.lib+'<small>à décrire en la posant · '+v.d+' min</small></div>').join('');
   const wt=travauxAPlacer().filter(w=>!q||w.nom.toLowerCase().includes(q)).map(w=>'<div class="pal maint" data-src="p" data-id="W:'+esc(w.id)+'">🔧 '+esc(w.nom)+'<small>travaux à placer · '+(+w.duree||60)+' min'+(w.voulu?' · pour le '+dfr(w.voulu):'')+(w.sid?' · signalé':'')+'</small></div>').join('');
-  $('palList').innerHTML=(wt?'<div class="palh">Travaux à placer</div>'+wt+'<div class="palh">Blocs</div>':'')+mt+(l.length?l.map(t=>'<div class="pal'+(t.qui==='Entretien'?' e':'')+'" data-src="p" data-id="'+esc(t.id)+'">'+esc(t.nom)+'<small>'+esc(t.duree)+' min · '+esc(t.qui||'')+'</small></div>').join(''):'')}
+  const nw=travauxAPlacer().filter(w=>!q||w.nom.toLowerCase().includes(q)).length,bl=mt+l.map(t=>'<div class="pal'+(t.qui==='Entretien'?' e':'')+'" data-src="p" data-id="'+esc(t.id)+'">'+esc(t.nom)+'<small>'+esc(t.duree)+' min · '+esc(t.qui||'')+'</small></div>').join('');
+  // chaque groupe se déplie au clic sur son titre ; une recherche ouvre tout
+  const grp=(k,tit,n,html)=>{const o=!!q||PALO[k];return '<button type="button" class="palh pg'+(o?' on':'')+'" data-pg="'+k+'" aria-expanded="'+o+'"><span class="pga">'+(o?'▾':'▸')+'</span> '+tit+' <span class="pgn">'+n+'</span></button>'+(o?html:'')};
+  $('palList').innerHTML=(nw?grp('w','Travaux à placer',nw,wt):'')+grp('b','Blocs',Object.keys(SPEC).length+l.length,bl)}
+let PALO={w:false,b:false};try{PALO={...PALO,...JSON.parse(localStorage.getItem('palOuv')||'{}')}}catch(e){}
+$('palList').addEventListener('click',e=>{const h=e.target.closest('[data-pg]');if(!h)return;PALO[h.dataset.pg]=!PALO[h.dataset.pg];try{localStorage.setItem('palOuv',JSON.stringify(PALO))}catch(x){}renderPal()});
 
 /* ---------- modifications d'une journée ---------- */
 function modifier(fn){modifierDate(V.date,fn)}
