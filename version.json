@@ -1,1 +1,1 @@
-{"version":"2027-01-02.60","fichiers":["index.html","api.php"],"notes":"Horaires : colonne Moyenne par semaine sur le cycle de 4 semaines dans les 5 tableaux."}
+{"version":"2027-01-02.61","fichiers":["index.html","api.php"],"notes":"Colonne Moyenne du cycle gardée seulement dans le tableau type."}
