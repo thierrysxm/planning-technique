@@ -1638,7 +1638,9 @@ function vueAutorisee(v){const r=document.body.dataset.role;
   if(r==='mns')return 'signal';
   if(r==='agent')return ['moi','jour','hebdo','signal'].includes(v)?v:'moi';
   if(v==='demandes'&&r!=='modif')return 'jour';return v}
-function route(){const h=location.hash.slice(1);if(VUES.includes(h))V.view=h;const ok=vueAutorisee(V.view);if(ok!==V.view){V.view=ok;history.replaceState(null,'','#'+ok)}render(true)}
+function route(){const h=location.hash.slice(1),avant=V.view;if(VUES.includes(h))V.view=h;
+  if(V.view==='semaine'&&avant!=='semaine')V.w0=lundi(iso(new Date()));   // Horaires : toujours la semaine en cours en premier
+ const ok=vueAutorisee(V.view);if(ok!==V.view){V.view=ok;history.replaceState(null,'','#'+ok)}render(true)}
 function aller(s){V.date=s;V.w0=null;V.h0=null;V.r0=null;if(V.view!=='jour'){V.view='jour';if(location.hash!=='#jour')location.hash='jour'}render()}
 
 /* ---------- événements ---------- */

@@ -1,1 +1,1 @@
-{"version":"2027-01-02.67","fichiers":["index.html","api.php"],"notes":"Congés : horaire modifié en journée coupée, pour tous les techniciens d un coup ; types Repos (sans remplaçant) et Fermeture du centre ; la saisie la plus précise l emporte."}
+{"version":"2027-01-02.68","fichiers":["index.html","api.php"],"notes":"Horaires : s ouvre toujours sur la semaine en cours."}
